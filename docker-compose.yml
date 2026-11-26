@@ -1,0 +1,93 @@
+services:
+  roach1:
+    image: cockroachdb/cockroach:v24.3.37
+    command:
+      - start
+      - --insecure
+      - --listen-addr=0.0.0.0:26257
+      - --advertise-addr=roach1:26257
+      - --http-addr=0.0.0.0:8080
+      - --join=roach1:26257,roach2:26257,roach3:26257
+    volumes:
+      - roach1-data:/cockroach/cockroach-data
+      - ./database:/workspace/database:ro
+    restart: unless-stopped
+
+  roach2:
+    image: cockroachdb/cockroach:v24.3.37
+    command:
+      - start
+      - --insecure
+      - --listen-addr=0.0.0.0:26257
+      - --advertise-addr=roach2:26257
+      - --http-addr=0.0.0.0:8080
+      - --join=roach1:26257,roach2:26257,roach3:26257
+    volumes:
+      - roach2-data:/cockroach/cockroach-data
+    restart: unless-stopped
+
+  roach3:
+    image: cockroachdb/cockroach:v24.3.37
+    command:
+      - start
+      - --insecure
+      - --listen-addr=0.0.0.0:26257
+      - --advertise-addr=roach3:26257
+      - --http-addr=0.0.0.0:8080
+      - --join=roach1:26257,roach2:26257,roach3:26257
+    volumes:
+      - roach3-data:/cockroach/cockroach-data
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    working_dir: /app
+    command:
+      - sh
+      - -c
+      - composer install --no-interaction --prefer-dist && composer serve:docker
+    environment:
+      APP_ENV: dev
+      SESSION_COOKIE_SECURE: "false"
+      DATABASE_HOSTS: roach1:26257,roach2:26257,roach3:26257
+      DATABASE_NAME: avicola_db
+      DATABASE_USER: root
+      DATABASE_PASSWORD: ""
+      DATABASE_SSLMODE: disable
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - .:/app
+      - api-vendor:/app/vendor
+    depends_on:
+      - roach1
+      - roach2
+      - roach3
+    restart: unless-stopped
+
+  frontend:
+    image: node:22-alpine
+    working_dir: /app/frontend
+    command:
+      - sh
+      - -c
+      - npm ci && npm run dev -- --host 0.0.0.0
+    environment:
+      API_PROXY_TARGET: http://api:8000
+    ports:
+      - "127.0.0.1:5173:5173"
+    volumes:
+      - ./frontend:/app/frontend
+      - frontend-node-modules:/app/frontend/node_modules
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  api-vendor:
+  frontend-node-modules:
+  roach1-data:
+  roach2-data:
+  roach3-data:

@@ -1,0 +1,29 @@
+{
+    "name": "avicola/pis",
+    "description": "API de gestion avicola con Doctrine ORM y CockroachDB",
+    "type": "project",
+    "require": {
+        "php": "^8.4",
+        "ext-mbstring": "*",
+        "ext-pdo_pgsql": "*",
+        "doctrine/orm": "^3.3",
+        "symfony/cache": "^7.2",
+        "symfony/dotenv": "^7.2",
+        "symfony/var-exporter": "^7.2"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "src/"
+        }
+    },
+    "scripts": {
+        "serve": [
+            "Composer\\Config::disableProcessTimeout",
+            "php -S 127.0.0.1:8000 -t public public/index.php"
+        ],
+        "serve:docker": [
+            "Composer\\Config::disableProcessTimeout",
+            "php -S 0.0.0.0:8000 -t public public/index.php"
+        ]
+    }
+}

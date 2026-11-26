@@ -1,0 +1,6 @@
+.env
+/vendor/
+/var/
+/frontend/node_modules/
+/frontend/dist/
+/public/app/
