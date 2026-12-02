@@ -1,18 +1,19 @@
-import { defineConfig } from 'vite';
-import react from '@vitejs/plugin-react';
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
 
-const apiProxyTarget = process.env.API_PROXY_TARGET || 'http://127.0.0.1:8000';
+const apiProxyTarget = process.env.API_PROXY_TARGET || "http://127.0.0.1:8000";
 
 export default defineConfig({
-  plugins: [react()],
-  base: '/app/',
-  server: {
-    proxy: {
-      '/api': apiProxyTarget,
+    plugins: [react(), tailwindcss()],
+    base: "/app/",
+    server: {
+        proxy: {
+            "/api": apiProxyTarget,
+        },
     },
-  },
-  build: {
-    outDir: '../public/app',
-    emptyOutDir: true,
-  },
+    build: {
+        outDir: "../public/app",
+        emptyOutDir: true,
+    },
 });

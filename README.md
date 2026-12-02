@@ -63,7 +63,7 @@ Para ver los registros: `docker compose logs -f api frontend roach1`. Para deten
 
 La otra persona puede trabajar el diseño en `frontend/src/`; Vite recarga sus cambios automáticamente. Debe conservar `frontend/package-lock.json` actualizado cuando cambie dependencias. Para pasar los cambios, puede crear una rama o un Pull Request en GitHub. Las credenciales y secretos locales no se comparten: cada persona crea sus propios usuarios de finca.
 
-Este Compose levanta la base, la API y el frontend actuales; no implica que las funciones aún pendientes estén implementadas. La integración de Gemini, los endpoints de pesajes/eventos sanitarios y los indicadores de rendimiento adicionales requieren trabajo posterior.
+Este Compose levanta la base, la API y el frontend. La integracion real con Gemini sigue pendiente.
 
 ## Preparacion
 
@@ -71,7 +71,7 @@ Este Compose levanta la base, la API y el frontend actuales; no implica que las 
 2. Ejecuta `composer install`.
 3. Copia `.env.example` como `.env` y ajusta la configuracion si es necesario.
 4. Para una base nueva, carga `database/schema.sql` y `database/seed.sql`.
-5. Para una base ya creada, aplica `database/migrations/001_create_usuarios.sql`.
+5. Para una base ya creada, aplica las migraciones SQL de `database/migrations/` en orden.
 6. Inicia el servidor con `composer serve`.
 
 La conexion intenta cada entrada de `DATABASE_HOSTS` en orden y devuelve un error si no hay nodos disponibles. En produccion sirve la API sobre HTTPS; las cookies de sesion se fuerzan como `Secure` cuando `APP_ENV=prod`.
@@ -90,7 +90,7 @@ La compilacion se guarda en `public/app/`. El servidor Apache usa `public/.htacc
 
 Para desarrollo, deja la API PHP en `http://127.0.0.1:8000` y en otra terminal ejecuta `npm run dev` dentro de `frontend/`. Abre `http://localhost:5173/app/`; Vite hace proxy de `/api` al servidor PHP. En produccion, sirve el frontend y la API bajo el mismo origen para conservar la sesion por cookie.
 
-El frontend implementa el recorrido de inicio de sesion, dashboard, registro diario y asistente. El dashboard muestra los lotes y la poblacion disponibles, e incluye la seccion reservada para recomendaciones Gemini. La pantalla "Ingresar datos" captura los registros diarios y actualiza la poblacion mediante la API existente. Los pesajes semanales, eventos sanitarios, la conversacion y la respuesta real de Gemini, los indicadores de mortalidad/consumo/pesajes y el detalle de lotes requieren endpoints de backend que todavia no existen; la interfaz los identifica como pendientes en lugar de mostrar datos inventados. El asistente permite probar transcripcion de voz en navegadores compatibles, pero no envia ni guarda mensajes hasta conectar el endpoint de Gemini.
+El frontend implementa inicio de sesion, dashboard, gestion de lotes, registro diario, pesajes, eventos sanitarios, indicadores, desviaciones, planes de accion y gestion de trabajadores para administradores. La creacion y cierre de lotes requiere rol administrador; los lotes nuevos se vinculan a un galpon activo y una linea genetica existentes. El registro diario actualiza la poblacion del lote. El administrador puede crear planes vinculados a un lote, asignarlos a usuarios activos de la misma finca y fijar prioridad y fecha limite; el responsable o un administrador puede actualizar su estado. La integracion real con Gemini sigue pendiente. El asistente es una demostracion local: permite probar transcripcion de voz, pero sus mensajes permanecen en la pantalla y no se envian ni guardan.
 
 ## Usuarios y permisos
 
@@ -140,12 +140,23 @@ await fetch('/api/auth/login', {
 - `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`.
 - `GET /api/fincas`: devuelve unicamente la finca de la sesion.
 - `GET /api/fincas/{finca_id}/lotes`: lista los lotes de la finca propia.
+- `GET /api/fincas/{finca_id}/galpones` y `/lineas-geneticas`: catalogos para crear lotes.
+- `POST /api/fincas/{finca_id}/lotes`: administrador; crea un lote en un galpon activo.
+- `PATCH /api/fincas/{finca_id}/lotes/{lote_id}`: administrador; cierra el lote con `{"estado":"CERRADO"}`.
+- `GET /api/fincas/{finca_id}/lotes/{lote_id}/indicadores` y `/desviaciones`: consulta de indicadores y comparacion con curvas estandar.
+- `GET` y `POST /api/fincas/{finca_id}/lotes/{lote_id}/pesajes`: consulta y registro de pesajes semanales.
+- `GET` y `POST /api/fincas/{finca_id}/lotes/{lote_id}/eventos-sanitarios`: consulta y registro de eventos operativos/sanitarios.
+- `GET /api/fincas/{finca_id}/planes-accion`: lista los planes de la finca y los usuarios activos que pueden ser responsables.
+- `POST /api/fincas/{finca_id}/planes-accion`: administrador; crea un plan con lote, titulo, descripcion, responsable, prioridad y fecha limite.
+- `PATCH /api/fincas/{finca_id}/planes-accion/{plan_id}`: el administrador o responsable actualiza el estado.
 - `GET /api/fincas/{finca_id}/usuarios`: administrador; lista cuentas de la finca.
 - `POST /api/fincas/{finca_id}/usuarios`: administrador; crea un trabajador. Requiere `nombre`, `email` y `password` de al menos 12 caracteres y no mas de 72 bytes.
 - `PATCH /api/fincas/{finca_id}/usuarios/{usuario_id}`: administrador; activa/desactiva un trabajador con `{"activo": false}`.
 - `POST /api/fincas/{finca_id}/lotes/{lote_id}/registros-diarios`: administrador o trabajador; crea el registro y actualiza la poblacion en una transaccion.
 
 La pantalla React "Ingresar datos" usa este endpoint para capturar mortalidad, descartes, alimento, agua, huevos, estado de cama, manejo de cortinas y notas del galponero.
+
+La creacion de lotes requiere `galpon_id`, `linea_id`, `fecha_ingreso`, `edad_ingreso_dias` y `poblacion_inicial`. El ID local se asigna secuencialmente dentro de la finca.
 
 El endpoint de registro diario requiere `fecha`, `edad_lote_dias` y `alimento_servido_kg`. Los demas campos aceptados corresponden a `registros_diarios`; los campos opcionales usan los valores por defecto del esquema.
 

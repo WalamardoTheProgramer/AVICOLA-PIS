@@ -39,6 +39,69 @@ export const api = {
   logout: () => request('/api/auth/logout', { method: 'POST' }),
   finca: () => request('/api/fincas'),
   lots: (fincaId) => request(`/api/fincas/${fincaId}/lotes`),
+  galpones: (fincaId) => request(`/api/fincas/${fincaId}/galpones`),
+  geneticLines: (fincaId) => request(`/api/fincas/${fincaId}/lineas-geneticas`),
+  createLot: (fincaId, lot) => request(`/api/fincas/${fincaId}/lotes`, {
+    method: 'POST',
+    body: JSON.stringify(lot),
+  }),
+  closeLot: (fincaId, lotId) => request(`/api/fincas/${fincaId}/lotes/${lotId}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ estado: 'CERRADO' }),
+  }),
+  actionPlans: (fincaId) => request(`/api/fincas/${fincaId}/planes-accion`),
+  createActionPlan: (fincaId, plan) => request(
+    `/api/fincas/${fincaId}/planes-accion`,
+    {
+      method: 'POST',
+      body: JSON.stringify(plan),
+    },
+  ),
+  updateActionPlan: (fincaId, planId, estado) => request(
+    `/api/fincas/${fincaId}/planes-accion/${planId}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ estado }),
+    },
+  ),
+  indicators: (fincaId, lotId) => request(
+    `/api/fincas/${fincaId}/lotes/${lotId}/indicadores`,
+  ),
+  deviations: (fincaId, lotId) => request(
+    `/api/fincas/${fincaId}/lotes/${lotId}/desviaciones`,
+  ),
+  weighings: (fincaId, lotId) => request(
+    `/api/fincas/${fincaId}/lotes/${lotId}/pesajes`,
+  ),
+  createWeighing: (fincaId, lotId, record) => request(
+    `/api/fincas/${fincaId}/lotes/${lotId}/pesajes`,
+    {
+      method: 'POST',
+      body: JSON.stringify(record),
+    },
+  ),
+  events: (fincaId, lotId) => request(
+    `/api/fincas/${fincaId}/lotes/${lotId}/eventos-sanitarios`,
+  ),
+  createEvent: (fincaId, lotId, record) => request(
+    `/api/fincas/${fincaId}/lotes/${lotId}/eventos-sanitarios`,
+    {
+      method: 'POST',
+      body: JSON.stringify(record),
+    },
+  ),
+  users: (fincaId) => request(`/api/fincas/${fincaId}/usuarios`),
+  createWorker: (fincaId, worker) => request(`/api/fincas/${fincaId}/usuarios`, {
+    method: 'POST',
+    body: JSON.stringify(worker),
+  }),
+  setUserActive: (fincaId, userId, active) => request(
+    `/api/fincas/${fincaId}/usuarios/${userId}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ activo: active }),
+    },
+  ),
   createDailyRecord: (fincaId, lotId, record) => request(
     `/api/fincas/${fincaId}/lotes/${lotId}/registros-diarios`,
     {

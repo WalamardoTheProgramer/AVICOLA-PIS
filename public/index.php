@@ -3,10 +3,14 @@
 declare(strict_types=1);
 
 use App\Api\AuthContext;
+use App\Api\ActionPlanController;
 use App\Api\AuthController;
 use App\Api\DailyRecordController;
 use App\Api\FincaController;
+use App\Api\IndicatorController;
 use App\Api\JsonResponse;
+use App\Api\LoteController;
+use App\Api\OperationalController;
 use App\Api\UsuarioController;
 use App\Infrastructure\Database\ConnectionFactory;
 use App\Infrastructure\Database\DatabaseUnavailableException;
@@ -127,6 +131,104 @@ try {
     }
 
     if (
+        $method === 'GET'
+        && preg_match('#^/api/fincas/(\d+)/galpones$#', $path, $matches)
+    ) {
+        $fincaId = (int) $matches[1];
+        $connection = ConnectionFactory::create($databaseConfig);
+        $user = AuthContext::requireUser($connection);
+        AuthContext::requireFinca($user, $fincaId);
+
+        (new LoteController($connection))->galpones($fincaId);
+    }
+
+    if (
+        $method === 'GET'
+        && preg_match('#^/api/fincas/(\d+)/lineas-geneticas$#', $path, $matches)
+    ) {
+        $fincaId = (int) $matches[1];
+        $connection = ConnectionFactory::create($databaseConfig);
+        $user = AuthContext::requireUser($connection);
+        AuthContext::requireFinca($user, $fincaId);
+
+        (new LoteController($connection))->geneticLines();
+    }
+
+    if ($method === 'POST' && preg_match('#^/api/fincas/(\d+)/lotes$#', $path, $matches)) {
+        $fincaId = (int) $matches[1];
+        $connection = ConnectionFactory::create($databaseConfig);
+        $user = AuthContext::requireUser($connection);
+        AuthContext::requireFinca($user, $fincaId);
+        AuthContext::requireAdministrator($user);
+        AuthContext::requireCsrf();
+
+        (new LoteController($connection))->create($fincaId, $readJson());
+    }
+
+    if (
+        $method === 'PATCH'
+        && preg_match('#^/api/fincas/(\d+)/lotes/(\d+)$#', $path, $matches)
+    ) {
+        $fincaId = (int) $matches[1];
+        $connection = ConnectionFactory::create($databaseConfig);
+        $user = AuthContext::requireUser($connection);
+        AuthContext::requireFinca($user, $fincaId);
+        AuthContext::requireAdministrator($user);
+        AuthContext::requireCsrf();
+
+        $body = $readJson();
+        if (($body['estado'] ?? null) !== 'CERRADO') {
+            JsonResponse::send(['error' => 'Solo se permite cerrar el lote.'], 422);
+        }
+        (new LoteController($connection))->close($fincaId, (int) $matches[2]);
+    }
+
+    if ($method === 'GET' && preg_match('#^/api/fincas/(\d+)/planes-accion$#', $path, $matches)) {
+        $fincaId = (int) $matches[1];
+        $connection = ConnectionFactory::create($databaseConfig);
+        $user = AuthContext::requireUser($connection);
+        AuthContext::requireFinca($user, $fincaId);
+
+        (new ActionPlanController($connection))->index(
+            $fincaId,
+            (int) $user['usuario_id'],
+        );
+    }
+
+    if ($method === 'POST' && preg_match('#^/api/fincas/(\d+)/planes-accion$#', $path, $matches)) {
+        $fincaId = (int) $matches[1];
+        $connection = ConnectionFactory::create($databaseConfig);
+        $user = AuthContext::requireUser($connection);
+        AuthContext::requireFinca($user, $fincaId);
+        AuthContext::requireAdministrator($user);
+        AuthContext::requireCsrf();
+
+        (new ActionPlanController($connection))->create(
+            $fincaId,
+            (int) $user['usuario_id'],
+            $readJson(),
+        );
+    }
+
+    if (
+        $method === 'PATCH'
+        && preg_match('#^/api/fincas/(\d+)/planes-accion/(\d+)$#', $path, $matches)
+    ) {
+        $fincaId = (int) $matches[1];
+        $connection = ConnectionFactory::create($databaseConfig);
+        $user = AuthContext::requireUser($connection);
+        AuthContext::requireFinca($user, $fincaId);
+        AuthContext::requireCsrf();
+
+        (new ActionPlanController($connection))->updateStatus(
+            $fincaId,
+            (int) $matches[2],
+            $user,
+            $readJson(),
+        );
+    }
+
+    if (
         $method === 'POST'
         && preg_match('#^/api/fincas/(\d+)/lotes/(\d+)/registros-diarios$#', $path, $matches)
     ) {
@@ -138,6 +240,70 @@ try {
 
         (new DailyRecordController($connection))
             ->create($fincaId, (int) $matches[2], $readJson());
+    }
+
+    if (
+        $method === 'GET'
+        && preg_match('#^/api/fincas/(\d+)/lotes/(\d+)/indicadores$#', $path, $matches)
+    ) {
+        $fincaId = (int) $matches[1];
+        $connection = ConnectionFactory::create($databaseConfig);
+        $user = AuthContext::requireUser($connection);
+        AuthContext::requireFinca($user, $fincaId);
+
+        (new IndicatorController($connection))
+            ->indicators($fincaId, (int) $matches[2]);
+    }
+
+    if (
+        $method === 'GET'
+        && preg_match('#^/api/fincas/(\d+)/lotes/(\d+)/desviaciones$#', $path, $matches)
+    ) {
+        $fincaId = (int) $matches[1];
+        $connection = ConnectionFactory::create($databaseConfig);
+        $user = AuthContext::requireUser($connection);
+        AuthContext::requireFinca($user, $fincaId);
+
+        (new IndicatorController($connection))
+            ->deviations($fincaId, (int) $matches[2]);
+    }
+
+    if (
+        in_array($method, ['GET', 'POST'], true)
+        && preg_match('#^/api/fincas/(\d+)/lotes/(\d+)/pesajes$#', $path, $matches)
+    ) {
+        $fincaId = (int) $matches[1];
+        $loteId = (int) $matches[2];
+        $connection = ConnectionFactory::create($databaseConfig);
+        $user = AuthContext::requireUser($connection);
+        AuthContext::requireFinca($user, $fincaId);
+        $controller = new OperationalController($connection);
+
+        if ($method === 'GET') {
+            $controller->weighings($fincaId, $loteId);
+        }
+
+        AuthContext::requireCsrf();
+        $controller->createWeighing($fincaId, $loteId, $readJson());
+    }
+
+    if (
+        in_array($method, ['GET', 'POST'], true)
+        && preg_match('#^/api/fincas/(\d+)/lotes/(\d+)/eventos-sanitarios$#', $path, $matches)
+    ) {
+        $fincaId = (int) $matches[1];
+        $loteId = (int) $matches[2];
+        $connection = ConnectionFactory::create($databaseConfig);
+        $user = AuthContext::requireUser($connection);
+        AuthContext::requireFinca($user, $fincaId);
+        $controller = new OperationalController($connection);
+
+        if ($method === 'GET') {
+            $controller->events($fincaId, $loteId);
+        }
+
+        AuthContext::requireCsrf();
+        $controller->createEvent($fincaId, $loteId, $readJson());
     }
 
     if ($method === 'GET' && preg_match('#^/api/fincas/(\d+)/usuarios$#', $path, $matches)) {
