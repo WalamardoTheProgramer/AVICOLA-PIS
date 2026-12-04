@@ -1,4 +1,18 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { useEffect } from "react";
+import {
+    Navigate,
+    Route,
+    Routes,
+    useLocation,
+    useNavigationType,
+} from "react-router-dom";
+import {
+    AnimatePresence,
+    motion,
+    MotionConfig,
+} from "motion/react";
+import { ReactLenis, useLenis } from "lenis/react";
+import AssistantChatWidget from "./components/AssistantChatWidget.jsx";
 import ActionPlansPage from "./pages/ActionPlansPage.jsx";
 import AssistantPage from "./pages/AssistantPage.jsx";
 import DailyRecordPage from "./pages/DailyRecordPage.jsx";
@@ -10,142 +24,168 @@ import LoginPage from "./pages/LoginPage.jsx";
 import LotsPage from "./pages/LotsPage.jsx";
 import UsersPage from "./pages/UsersPage.jsx";
 import WeighingsPage from "./pages/WeighingsPage.jsx";
-import {
-    SessionProvider,
-    useSession,
-} from "./context/SessionContext.jsx";
+import { SessionProvider, useSession } from "./context/SessionContext.jsx";
 
 function AppRoutes() {
     const { user } = useSession();
+    const location = useLocation();
+    const navigationType = useNavigationType();
+    const lenis = useLenis();
+
+    useEffect(() => {
+        if (navigationType === "POP" || !lenis) return;
+
+        lenis.scrollTo(0);
+    }, [location.pathname, navigationType, lenis]);
 
     return (
-        <div className="min-h-screen p-4">
-            <Routes>
-                <Route
-                    path="/login"
-                    element={
-                        user ? (
-                            <Navigate to="/dashboard" replace />
-                        ) : (
-                            <LoginPage />
-                        )
-                    }
-                />
-                <Route
-                    path="/dashboard"
-                    element={
-                        user ? (
-                            <DashboardPage />
-                        ) : (
-                            <Navigate to="/login" replace />
-                        )
-                    }
-                />
-                <Route
-                    path="/asistente"
-                    element={
-                        user ? (
-                            <AssistantPage />
-                        ) : (
-                            <Navigate to="/login" replace />
-                        )
-                    }
-                />
-                <Route
-                    path="/registro-diario"
-                    element={
-                        user ? (
-                            <DailyRecordPage />
-                        ) : (
-                            <Navigate to="/login" replace />
-                        )
-                    }
-                />
-                <Route
-                    path="/lotes"
-                    element={
-                        user ? (
-                            <LotsPage />
-                        ) : (
-                            <Navigate to="/login" replace />
-                        )
-                    }
-                />
-                <Route
-                    path="/usuarios"
-                    element={
-                        user?.rol === "ADMINISTRADOR" ? (
-                            <UsersPage />
-                        ) : (
-                            <Navigate to="/dashboard" replace />
-                        )
-                    }
-                />
-                <Route
-                    path="/pesajes"
-                    element={
-                        user ? (
-                            <WeighingsPage />
-                        ) : (
-                            <Navigate to="/login" replace />
-                        )
-                    }
-                />
-                <Route
-                    path="/eventos-sanitarios"
-                    element={
-                        user ? (
-                            <EventsPage />
-                        ) : (
-                            <Navigate to="/login" replace />
-                        )
-                    }
-                />
-                <Route
-                    path="/indicadores"
-                    element={
-                        user ? (
-                            <IndicatorsPage />
-                        ) : (
-                            <Navigate to="/login" replace />
-                        )
-                    }
-                />
-                <Route
-                    path="/desviaciones"
-                    element={
-                        user ? (
-                            <DeviationsPage />
-                        ) : (
-                            <Navigate to="/login" replace />
-                        )
-                    }
-                />
-                <Route
-                    path="/planes-accion"
-                    element={
-                        user ? (
-                            <ActionPlansPage />
-                        ) : (
-                            <Navigate to="/login" replace />
-                        )
-                    }
-                />
-                <Route
-                    path="*"
-                    element={
-                        <Navigate to={user ? "/dashboard" : "/login"} replace />
-                    }
-                />
-            </Routes>
+        <div>
+            <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                    key={location.pathname}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{
+                        duration: 0.2,
+                        ease: [0.22, 1, 0.36, 1],
+                    }}
+                >
+                    <Routes location={location}>
+                        <Route
+                            path="/login"
+                            element={
+                                user ? (
+                                    <Navigate to="/dashboard" replace />
+                                ) : (
+                                    <LoginPage />
+                                )
+                            }
+                        />
+                        <Route
+                            path="/dashboard"
+                            element={
+                                user ? (
+                                    <DashboardPage />
+                                ) : (
+                                    <Navigate to="/login" replace />
+                                )
+                            }
+                        />
+                        <Route
+                            path="/asistente"
+                            element={
+                                user ? (
+                                    <AssistantPage />
+                                ) : (
+                                    <Navigate to="/login" replace />
+                                )
+                            }
+                        />
+                        <Route
+                            path="/registro-diario"
+                            element={
+                                user ? (
+                                    <DailyRecordPage />
+                                ) : (
+                                    <Navigate to="/login" replace />
+                                )
+                            }
+                        />
+                        <Route
+                            path="/lotes"
+                            element={
+                                user ? <LotsPage /> : <Navigate to="/login" replace />
+                            }
+                        />
+                        <Route
+                            path="/usuarios"
+                            element={
+                                user?.rol === "ADMINISTRADOR" ? (
+                                    <UsersPage />
+                                ) : (
+                                    <Navigate to="/dashboard" replace />
+                                )
+                            }
+                        />
+                        <Route
+                            path="/pesajes"
+                            element={
+                                user ? (
+                                    <WeighingsPage />
+                                ) : (
+                                    <Navigate to="/login" replace />
+                                )
+                            }
+                        />
+                        <Route
+                            path="/eventos-sanitarios"
+                            element={
+                                user ? <EventsPage /> : <Navigate to="/login" replace />
+                            }
+                        />
+                        <Route
+                            path="/indicadores"
+                            element={
+                                user ? (
+                                    <IndicatorsPage />
+                                ) : (
+                                    <Navigate to="/login" replace />
+                                )
+                            }
+                        />
+                        <Route
+                            path="/desviaciones"
+                            element={
+                                user ? (
+                                    <DeviationsPage />
+                                ) : (
+                                    <Navigate to="/login" replace />
+                                )
+                            }
+                        />
+                        <Route
+                            path="/planes-accion"
+                            element={
+                                user ? (
+                                    <ActionPlansPage />
+                                ) : (
+                                    <Navigate to="/login" replace />
+                                )
+                            }
+                        />
+                        <Route
+                            path="*"
+                            element={
+                                <Navigate to={user ? "/dashboard" : "/login"} replace />
+                            }
+                        />
+                    </Routes>
+                </motion.div>
+            </AnimatePresence>
+            {user && location.pathname !== "/asistente" && (
+                <AssistantChatWidget />
+            )}
         </div>
     );
 }
 
 export default function App() {
     return (
-        <SessionProvider>
-            <AppRoutes />
-        </SessionProvider>
+        <MotionConfig reducedMotion="user">
+            <ReactLenis
+                root
+                options={{
+                    autoRaf: true,
+                    smoothWheel: true,
+                    wheelMultiplier: 0.9,
+                    anchors: true,
+                    respectReducedMotion: true,
+                }}
+            />
+            <SessionProvider>
+                <AppRoutes />
+            </SessionProvider>
+        </MotionConfig>
     );
 }

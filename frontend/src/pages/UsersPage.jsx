@@ -1,5 +1,13 @@
 import { useEffect, useState } from "react";
 import AppNavigation from "../components/AppNavigation.jsx";
+import MascotNote from "../components/MascotNote.jsx";
+import PageLayout, {
+    cardClassName,
+    fieldLabelClassName,
+    inputClassName,
+    primaryButtonClassName,
+    secondaryButtonClassName,
+} from "../components/PageLayout.jsx";
 import { useSession } from "../context/SessionContext.jsx";
 import { api } from "../api.js";
 
@@ -91,103 +99,193 @@ export default function UsersPage() {
         return (
             <>
                 <AppNavigation />
-                <main className="mx-auto my-6 max-w-5xl">
-                    <h1 className="text-2xl">Usuarios</h1>
-                    <p role="alert">
-                        Solo un administrador puede gestionar usuarios.
+                <PageLayout
+                    eyebrow="Administración"
+                    title="Usuarios"
+                    description="La gestión de cuentas está restringida a administradores."
+                >
+                    <p
+                        role="alert"
+                        className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+                    >
+                        Tu cuenta no tiene permisos para gestionar usuarios.
                     </p>
-                </main>
+                </PageLayout>
             </>
         );
     }
 
+    const activeCount = users.filter((item) => item.activo).length;
+
     return (
         <>
             <AppNavigation />
-            <main className="mx-auto my-6 max-w-5xl">
-                <h1 className="text-2xl">Usuarios de la finca</h1>
-                <p>Desde aquí puedes crear trabajadores y activar sus cuentas.</p>
+            <PageLayout
+                eyebrow="Administración de finca"
+                title="Usuarios"
+                description="Crea cuentas para el equipo y administra su acceso a la finca."
+            >
+                {error && (
+                    <p
+                        role="alert"
+                        className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+                    >
+                        {error}
+                    </p>
+                )}
+                {success && (
+                    <p
+                        role="status"
+                        className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
+                    >
+                        {success}
+                    </p>
+                )}
 
-                <form className="my-4 grid max-w-lg gap-3" onSubmit={handleSubmit}>
-                    <label className="grid gap-1">
+                <form
+                    className={`${cardClassName} grid gap-4 p-5 sm:grid-cols-2 sm:p-6`}
+                    onSubmit={handleSubmit}
+                >
+                    <div className="sm:col-span-2">
+                        <h2 className="text-xl font-bold text-slate-900">
+                            Crear trabajador
+                        </h2>
+                        <p className="mt-1 text-sm leading-6 text-slate-600">
+                            Comparte la contraseña temporal de forma segura y
+                            solicita que la cambie según el proceso de tu finca.
+                        </p>
+                    </div>
+                    <label className={fieldLabelClassName}>
                         Nombre
                         <input
-                            className="border px-2 py-1"
+                            className={inputClassName}
                             name="nombre"
+                            autoComplete="name"
                             value={form.nombre}
                             onChange={updateField}
                             maxLength="100"
                             required
                         />
                     </label>
-                    <label className="grid gap-1">
+                    <label className={fieldLabelClassName}>
                         Correo
                         <input
-                            className="border px-2 py-1"
+                            className={inputClassName}
                             name="email"
                             type="email"
+                            autoComplete="email"
                             value={form.email}
                             onChange={updateField}
                             maxLength="254"
                             required
                         />
                     </label>
-                    <label className="grid gap-1">
-                        Contraseña temporal (mínimo 12 caracteres)
+                    <label className={`${fieldLabelClassName} sm:col-span-2`}>
+                        Contraseña temporal
                         <input
-                            className="border px-2 py-1"
+                            className={inputClassName}
                             name="password"
                             type="password"
+                            autoComplete="new-password"
                             value={form.password}
                             onChange={updateField}
                             minLength="12"
                             maxLength="72"
                             required
                         />
+                        <span className="font-normal text-slate-500">
+                            Mínimo 12 caracteres y máximo 72 bytes.
+                        </span>
                     </label>
                     <button
-                        className="w-fit border px-3 py-2"
+                        className={`${primaryButtonClassName} w-full sm:col-span-2 sm:w-fit`}
                         type="submit"
                         disabled={saving}
                     >
-                        Crear trabajador
+                        {saving ? "Guardando..." : "Crear trabajador"}
                     </button>
                 </form>
 
-                {loading && <p role="status">Cargando usuarios...</p>}
-                {error && <p role="alert">{error}</p>}
-                {success && <p role="status">{success}</p>}
+                {loading && (
+                    <p
+                        role="status"
+                        className={`${cardClassName} p-5 text-sm text-slate-600`}
+                    >
+                        Cargando usuarios...
+                    </p>
+                )}
 
                 {!loading && !error && (
-                    <section className="my-6">
-                        <h2 className="text-xl">Cuentas de la finca</h2>
+                    <section className="space-y-4">
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                            <div>
+                                <h2 className="text-xl font-bold text-slate-900">
+                                    Cuentas de la finca
+                                </h2>
+                                <p className="mt-1 text-sm text-slate-600">
+                                    {activeCount} de {users.length} cuentas
+                                    activas
+                                </p>
+                            </div>
+                            <MascotNote message="Puedes desactivar una cuenta sin borrar su historial de trabajo." />
+                        </div>
                         {users.length === 0 ? (
-                            <p>No hay usuarios registrados.</p>
+                            <div
+                                className={`${cardClassName} p-8 text-center`}
+                            >
+                                <p className="font-semibold text-slate-900">
+                                    No hay usuarios registrados.
+                                </p>
+                                <p className="mt-1 text-sm text-slate-600">
+                                    Crea la primera cuenta para tu equipo con el
+                                    formulario.
+                                </p>
+                            </div>
                         ) : (
-                            <ul>
+                            <ul className="grid gap-3 sm:grid-cols-2">
                                 {users.map((item) => (
                                     <li
-                                        className="my-2 flex flex-wrap items-center gap-3 border-b py-2"
+                                        className={`${cardClassName} flex flex-wrap items-center justify-between gap-4 p-4 sm:p-5`}
                                         key={item.usuario_id}
                                     >
-                                        <span>
-                                            {item.nombre} ({item.rol}) —{" "}
-                                            {item.activo
-                                                ? "Activo"
-                                                : "Inactivo"}
-                                        </span>
+                                        <div className="min-w-0">
+                                            <h3 className="wrap-break-word font-bold text-slate-900">
+                                                {item.nombre}
+                                            </h3>
+                                            <p className="mt-1 text-sm text-slate-600">
+                                                {item.rol === "TRABAJADOR"
+                                                    ? "Trabajador"
+                                                    : item.rol}
+                                            </p>
+                                            <span
+                                                className={`mt-2 inline-flex rounded-full px-3 py-1 text-xs font-bold ${
+                                                    item.activo
+                                                        ? "bg-emerald-100 text-emerald-900"
+                                                        : "bg-slate-100 text-slate-600"
+                                                }`}
+                                            >
+                                                {item.activo
+                                                    ? "Activa"
+                                                    : "Inactiva"}
+                                            </span>
+                                        </div>
                                         {item.rol === "TRABAJADOR" && (
                                             <button
-                                                className="border px-2 py-1"
+                                                className={secondaryButtonClassName}
                                                 type="button"
                                                 onClick={() =>
                                                     toggleActive(item)
                                                 }
                                                 disabled={saving}
+                                                aria-label={`${
+                                                    item.activo
+                                                        ? "Desactivar"
+                                                        : "Activar"
+                                                } cuenta de ${item.nombre}`}
                                             >
                                                 {item.activo
-                                                    ? "Desactivar"
-                                                    : "Activar"}
+                                                    ? "Desactivar cuenta"
+                                                    : "Activar cuenta"}
                                             </button>
                                         )}
                                     </li>
@@ -196,7 +294,7 @@ export default function UsersPage() {
                         )}
                     </section>
                 )}
-            </main>
+            </PageLayout>
         </>
     );
 }

@@ -1,5 +1,13 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import AppNavigation from "./AppNavigation.jsx";
+import MascotNote from "./MascotNote.jsx";
+import PageLayout, {
+    cardClassName,
+    fieldLabelClassName,
+    inputClassName,
+    primaryButtonClassName,
+} from "./PageLayout.jsx";
 import { useSession } from "../context/SessionContext.jsx";
 import { api } from "../api.js";
 import { localDateValue } from "../utils/localDateValue.js";
@@ -30,6 +38,7 @@ export default function LotOperationalPage({ mode }) {
     const [records, setRecords] = useState([]);
     const [form, setForm] = useState(() => emptyForm(mode));
     const [loading, setLoading] = useState(true);
+    const [loadingRecords, setLoadingRecords] = useState(false);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
     const [success, setSuccess] = useState("");
@@ -61,10 +70,13 @@ export default function LotOperationalPage({ mode }) {
     useEffect(() => {
         if (!lotId) {
             setRecords([]);
+            setLoadingRecords(false);
             return undefined;
         }
 
         let active = true;
+        setError("");
+        setLoadingRecords(true);
         const loadRecords = isWeighing ? api.weighings : api.events;
         loadRecords(user.finca_id, Number(lotId))
             .then(({ data }) => {
@@ -72,6 +84,9 @@ export default function LotOperationalPage({ mode }) {
             })
             .catch((requestError) => {
                 if (active) setError(requestError.message);
+            })
+            .finally(() => {
+                if (active) setLoadingRecords(false);
             });
 
         return () => {
@@ -130,187 +145,318 @@ export default function LotOperationalPage({ mode }) {
         }
     }
 
+    const title = isWeighing ? "Pesajes semanales" : "Eventos sanitarios";
+    const description = isWeighing
+        ? "Registra el muestreo semanal para seguir el crecimiento y la uniformidad del lote."
+        : "Documenta vacunas, tratamientos y otros eventos sanitarios del lote.";
+
     return (
         <>
             <AppNavigation />
-            <main className="mx-auto my-6 max-w-5xl">
-                <h1 className="text-2xl">
-                    {isWeighing ? "Pesajes semanales" : "Eventos sanitarios"}
-                </h1>
-
-                {loading && <p role="status">Cargando lotes...</p>}
+            <PageLayout
+                eyebrow={isWeighing ? "Seguimiento productivo" : "Sanidad"}
+                title={title}
+                description={description}
+                aside={
+                    isWeighing ? (
+                        <MascotNote message="Registra siempre la fecha y el tamaño de la muestra." />
+                    ) : null
+                }
+            >
+                {error && (
+                    <p
+                        role="alert"
+                        className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+                    >
+                        {error}
+                    </p>
+                )}
+                {success && (
+                    <p
+                        role="status"
+                        className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
+                    >
+                        {success}
+                    </p>
+                )}
+                {loading && (
+                    <p
+                        role="status"
+                        className={`${cardClassName} p-5 text-sm text-slate-600`}
+                    >
+                        Cargando lotes...
+                    </p>
+                )}
                 {!loading && lots.length === 0 && (
-                    <p>No hay lotes activos disponibles.</p>
+                    <section className={`${cardClassName} p-8 text-center`}>
+                        <h2 className="text-lg font-bold text-slate-900">
+                            No hay lotes activos
+                        </h2>
+                        <p className="mt-2 text-sm text-slate-600">
+                            Debe existir un lote activo para guardar{" "}
+                            {isWeighing ? "un pesaje" : "un evento sanitario"}.
+                        </p>
+                        <Link
+                            to="/lotes"
+                            className={`${primaryButtonClassName} mt-5`}
+                        >
+                            Ver lotes
+                        </Link>
+                    </section>
                 )}
                 {!loading && lots.length > 0 && (
-                    <>
-                        <label className="my-3 grid max-w-sm gap-1">
-                            Lote
-                            <select
-                                className="border px-2 py-1"
-                                value={lotId}
-                                onChange={(event) =>
-                                    setLotId(event.target.value)
-                                }
-                            >
-                                {lots.map((lot) => (
-                                    <option
-                                        key={`${lot.finca_id}-${lot.lote_id}`}
-                                        value={lot.lote_id}
-                                    >
-                                        Lote {lot.lote_id}
-                                    </option>
-                                ))}
-                            </select>
-                        </label>
-
+                    <div className="grid gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(20rem,0.9fr)]">
                         <form
-                            className="my-4 grid max-w-lg gap-3"
+                            className={`${cardClassName} grid content-start gap-5 p-5 sm:p-6`}
                             onSubmit={handleSubmit}
                         >
-                            <label className="grid gap-1">
-                                Fecha
-                                <input
-                                    className="border px-2 py-1"
-                                    name="fecha"
-                                    type="date"
-                                    value={form.fecha}
-                                    onChange={updateField}
-                                    required
-                                />
-                            </label>
-                            {isWeighing ? (
-                                <>
-                                    <label className="grid gap-1">
-                                        Edad del lote (días)
-                                        <input
-                                            className="border px-2 py-1"
-                                            name="edad_lote_dias"
-                                            type="number"
-                                            min="0"
-                                            value={form.edad_lote_dias}
-                                            onChange={updateField}
-                                            required
-                                        />
-                                    </label>
-                                    <label className="grid gap-1">
-                                        Aves muestreadas
-                                        <input
-                                            className="border px-2 py-1"
-                                            name="aves_muestreadas"
-                                            type="number"
-                                            min="1"
-                                            value={form.aves_muestreadas}
-                                            onChange={updateField}
-                                            required
-                                        />
-                                    </label>
-                                    <label className="grid gap-1">
-                                        Peso promedio (g)
-                                        <input
-                                            className="border px-2 py-1"
-                                            name="peso_promedio_g"
-                                            type="number"
-                                            min="0.01"
-                                            step="0.01"
-                                            value={form.peso_promedio_g}
-                                            onChange={updateField}
-                                            required
-                                        />
-                                    </label>
-                                    <label className="grid gap-1">
-                                        Uniformidad (%) (opcional)
-                                        <input
-                                            className="border px-2 py-1"
-                                            name="uniformidad_pct"
-                                            type="number"
-                                            min="0"
-                                            max="100"
-                                            step="0.01"
-                                            value={form.uniformidad_pct}
-                                            onChange={updateField}
-                                        />
-                                    </label>
-                                </>
-                            ) : (
-                                <>
-                                    <label className="grid gap-1">
-                                        Tipo de evento
-                                        <select
-                                            className="border px-2 py-1"
-                                            name="tipo_evento"
-                                            value={form.tipo_evento}
-                                            onChange={updateField}
-                                        >
-                                            <option value="VACUNA">Vacuna</option>
-                                            <option value="TRATAMIENTO">Tratamiento</option>
-                                            <option value="VITAMINAS">Vitaminas</option>
-                                            <option value="FALLA_OPERATIVA">
-                                                Falla operativa
+                            <div>
+                                <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#566545]">
+                                    Nuevo registro
+                                </p>
+                                <h2 className="mt-1 text-xl font-bold text-slate-900">
+                                    {isWeighing
+                                        ? "Registrar pesaje"
+                                        : "Registrar evento"}
+                                </h2>
+                            </div>
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                <label
+                                    className={`${fieldLabelClassName} sm:col-span-2`}
+                                >
+                                    Lote activo
+                                    <select
+                                        className={inputClassName}
+                                        value={lotId}
+                                        onChange={(event) =>
+                                            setLotId(event.target.value)
+                                        }
+                                        required
+                                    >
+                                        {lots.map((lot) => (
+                                            <option
+                                                key={`${lot.finca_id}-${lot.lote_id}`}
+                                                value={lot.lote_id}
+                                            >
+                                                Lote {lot.lote_id} · Galpón{" "}
+                                                {lot.galpon_id}
                                             </option>
-                                        </select>
-                                    </label>
-                                    <label className="grid gap-1">
-                                        Descripción
-                                        <input
-                                            className="border px-2 py-1"
-                                            name="descripcion"
-                                            maxLength="150"
-                                            value={form.descripcion}
-                                            onChange={updateField}
-                                            required
-                                        />
-                                    </label>
-                                    <label className="grid gap-1">
-                                        Observación (opcional)
-                                        <textarea
-                                            className="border px-2 py-1"
-                                            name="observacion"
-                                            value={form.observacion}
-                                            onChange={updateField}
-                                            rows="3"
-                                        />
-                                    </label>
-                                </>
-                            )}
+                                        ))}
+                                    </select>
+                                </label>
+                                <label className={fieldLabelClassName}>
+                                    Fecha
+                                    <input
+                                        className={inputClassName}
+                                        name="fecha"
+                                        type="date"
+                                        value={form.fecha}
+                                        onChange={updateField}
+                                        required
+                                    />
+                                </label>
+                                {isWeighing ? (
+                                    <>
+                                        <label className={fieldLabelClassName}>
+                                            Edad del lote (días)
+                                            <input
+                                                className={inputClassName}
+                                                name="edad_lote_dias"
+                                                type="number"
+                                                min="0"
+                                                value={form.edad_lote_dias}
+                                                onChange={updateField}
+                                                required
+                                            />
+                                        </label>
+                                        <label className={fieldLabelClassName}>
+                                            Aves muestreadas
+                                            <input
+                                                className={inputClassName}
+                                                name="aves_muestreadas"
+                                                type="number"
+                                                min="1"
+                                                value={form.aves_muestreadas}
+                                                onChange={updateField}
+                                                required
+                                            />
+                                        </label>
+                                        <label className={fieldLabelClassName}>
+                                            Peso promedio (g)
+                                            <input
+                                                className={inputClassName}
+                                                name="peso_promedio_g"
+                                                type="number"
+                                                min="0.01"
+                                                step="0.01"
+                                                value={form.peso_promedio_g}
+                                                onChange={updateField}
+                                                required
+                                            />
+                                        </label>
+                                        <label className={fieldLabelClassName}>
+                                            Uniformidad (%) · opcional
+                                            <input
+                                                className={inputClassName}
+                                                name="uniformidad_pct"
+                                                type="number"
+                                                min="0"
+                                                max="100"
+                                                step="0.01"
+                                                value={form.uniformidad_pct}
+                                                onChange={updateField}
+                                            />
+                                        </label>
+                                    </>
+                                ) : (
+                                    <>
+                                        <label className={fieldLabelClassName}>
+                                            Tipo de evento
+                                            <select
+                                                className={inputClassName}
+                                                name="tipo_evento"
+                                                value={form.tipo_evento}
+                                                onChange={updateField}
+                                            >
+                                                <option value="VACUNA">
+                                                    Vacuna
+                                                </option>
+                                                <option value="TRATAMIENTO">
+                                                    Tratamiento
+                                                </option>
+                                                <option value="VITAMINAS">
+                                                    Vitaminas
+                                                </option>
+                                                <option value="FALLA_OPERATIVA">
+                                                    Falla operativa
+                                                </option>
+                                            </select>
+                                        </label>
+                                        <label
+                                            className={`${fieldLabelClassName} sm:col-span-2`}
+                                        >
+                                            Descripción
+                                            <input
+                                                className={inputClassName}
+                                                name="descripcion"
+                                                maxLength="150"
+                                                value={form.descripcion}
+                                                onChange={updateField}
+                                                required
+                                            />
+                                        </label>
+                                        <label
+                                            className={`${fieldLabelClassName} sm:col-span-2`}
+                                        >
+                                            Observación · opcional
+                                            <textarea
+                                                className={`${inputClassName} resize-y`}
+                                                name="observacion"
+                                                value={form.observacion}
+                                                onChange={updateField}
+                                                rows="3"
+                                            />
+                                        </label>
+                                    </>
+                                )}
+                            </div>
                             <button
-                                className="w-fit border px-3 py-2"
+                                className={primaryButtonClassName}
                                 type="submit"
                                 disabled={saving}
                             >
-                                {saving ? "Guardando..." : "Guardar"}
+                                {saving
+                                    ? "Guardando..."
+                                    : isWeighing
+                                      ? "Guardar pesaje"
+                                      : "Guardar evento"}
                             </button>
                         </form>
 
-                        <section className="my-6">
-                            <h2 className="text-xl">Historial</h2>
-                            {records.length === 0 ? (
-                                <p>No hay registros para este lote.</p>
+                        <section
+                            className={`${cardClassName} p-5 sm:p-6`}
+                            aria-labelledby="operational-history"
+                        >
+                            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                                <div>
+                                    <h2
+                                        id="operational-history"
+                                        className="text-xl font-bold text-slate-900"
+                                    >
+                                        Historial del lote
+                                    </h2>
+                                    <p className="mt-1 text-sm text-slate-600">
+                                        {isWeighing
+                                            ? "Pesajes más recientes"
+                                            : "Eventos más recientes"}
+                                    </p>
+                                </div>
+                                {!isWeighing && (
+                                    <MascotNote message="Un buen registro ayuda a dar seguimiento oportuno." />
+                                )}
+                            </div>
+                            {loadingRecords ? (
+                                <p
+                                    role="status"
+                                    className="mt-5 rounded-xl bg-cream/40 p-4 text-sm text-slate-600"
+                                >
+                                    Cargando historial...
+                                </p>
+                            ) : records.length === 0 ? (
+                                <p className="mt-5 rounded-xl bg-cream/40 p-4 text-sm text-slate-600">
+                                    No hay registros para este lote.
+                                </p>
                             ) : (
-                                <ul>
+                                <ol className="mt-5 space-y-3">
                                     {records.map((record) => (
                                         <li
-                                            className="my-2 border-b py-2"
+                                            className="rounded-xl border border-slate-100 bg-slate-50/70 p-4"
                                             key={
                                                 isWeighing
                                                     ? record.pesaje_id
                                                     : record.evento_id
                                             }
                                         >
-                                            {isWeighing
-                                                ? `${record.fecha}: ${record.peso_promedio_g} g, ${record.aves_muestreadas} aves`
-                                                : `${record.fecha}: ${record.tipo_evento} — ${record.descripcion}`}
+                                            <p className="text-xs font-semibold text-slate-500">
+                                                {record.fecha}
+                                            </p>
+                                            {isWeighing ? (
+                                                <div className="mt-1">
+                                                    <p className="font-bold text-slate-900">
+                                                        {record.peso_promedio_g}{" "}
+                                                        g
+                                                    </p>
+                                                    <p className="mt-1 text-sm text-slate-600">
+                                                        {record.aves_muestreadas}{" "}
+                                                        aves muestreadas
+                                                        {record.uniformidad_pct !=
+                                                            null &&
+                                                            ` · Uniformidad ${record.uniformidad_pct}%`}
+                                                    </p>
+                                                </div>
+                                            ) : (
+                                                <div className="mt-1">
+                                                    <p className="font-bold text-slate-900">
+                                                        {record.tipo_evento}
+                                                    </p>
+                                                    <p className="mt-1 wrap-break-word text-sm leading-5 text-slate-600">
+                                                        {record.descripcion}
+                                                    </p>
+                                                    {record.observacion && (
+                                                        <p className="mt-2 wrap-break-word text-sm text-slate-500">
+                                                            {record.observacion}
+                                                        </p>
+                                                    )}
+                                                </div>
+                                            )}
                                         </li>
                                     ))}
-                                </ul>
+                                </ol>
                             )}
                         </section>
-                    </>
+                    </div>
                 )}
-
-                {error && <p role="alert">{error}</p>}
-                {success && <p role="status">{success}</p>}
-            </main>
+            </PageLayout>
         </>
     );
 }

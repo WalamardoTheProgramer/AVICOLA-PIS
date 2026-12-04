@@ -1,5 +1,13 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import AppNavigation from "./AppNavigation.jsx";
+import MascotNote from "./MascotNote.jsx";
+import PageLayout, {
+    cardClassName,
+    fieldLabelClassName,
+    inputClassName,
+    primaryButtonClassName,
+} from "./PageLayout.jsx";
 import { useSession } from "../context/SessionContext.jsx";
 import { api } from "../api.js";
 
@@ -16,6 +24,16 @@ const indicatorLabels = {
     mortalidad_acum_max_pct: "Mortalidad máxima esperada (%)",
     postura_esperada_pct: "Postura esperada (%)",
 };
+
+function formatMetric(value) {
+    if (value === null || value === undefined) return "Sin datos";
+    const number = Number(value);
+    return Number.isFinite(number)
+        ? new Intl.NumberFormat("es-CO", {
+              maximumFractionDigits: 2,
+          }).format(number)
+        : String(value);
+}
 
 export default function LotReportPage({ title, reportType }) {
     const { user } = useSession();
@@ -62,7 +80,7 @@ export default function LotReportPage({ title, reportType }) {
             const loadReport =
                 reportType === "deviations" ? api.deviations : api.indicators;
             const result = await loadReport(user.finca_id, Number(lotId));
-            setReport(result.data);
+            setReport(result.data.data);
         } catch (requestError) {
             setError(requestError.message);
         } finally {
@@ -71,31 +89,75 @@ export default function LotReportPage({ title, reportType }) {
     }
 
     const isDeviationReport = reportType === "deviations";
+    const deviations = report?.desviaciones ?? [];
 
     return (
         <>
             <AppNavigation />
-            <main className="mx-auto my-6 max-w-5xl">
-                <h1 className="text-2xl">{title}</h1>
-                <p>Consulta el análisis más reciente de un lote.</p>
-
-                {loadingLots && <p role="status">Cargando lotes...</p>}
+            <PageLayout
+                eyebrow={isDeviationReport ? "Alertas" : "Seguimiento productivo"}
+                title={title}
+                description={
+                    isDeviationReport
+                        ? "Compara los resultados del lote con las metas disponibles y revisa las alertas."
+                        : "Consulta los valores más recientes registrados para un lote."
+                }
+                aside={
+                    !isDeviationReport ? (
+                        <MascotNote message="Los datos dependen de los registros y pesajes guardados." />
+                    ) : null
+                }
+            >
+                {error && (
+                    <p
+                        role="alert"
+                        className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+                    >
+                        {error}
+                    </p>
+                )}
+                {loadingLots && (
+                    <p
+                        role="status"
+                        className={`${cardClassName} p-5 text-sm text-slate-600`}
+                    >
+                        Cargando lotes...
+                    </p>
+                )}
                 {!loadingLots && lots.length === 0 && !error && (
-                    <p>No hay lotes disponibles.</p>
+                    <section className={`${cardClassName} p-8 text-center`}>
+                        <h2 className="text-lg font-bold text-slate-900">
+                            No hay lotes disponibles
+                        </h2>
+                        <p className="mt-2 text-sm text-slate-600">
+                            Crea un lote para comenzar a consultar sus datos.
+                        </p>
+                        <Link
+                            to="/lotes"
+                            className={`${primaryButtonClassName} mt-5`}
+                        >
+                            Ver lotes
+                        </Link>
+                    </section>
                 )}
                 {!loadingLots && lots.length > 0 && (
                     <form
-                        className="my-4 flex flex-wrap items-end gap-3"
+                        className={`${cardClassName} flex flex-col gap-4 p-5 sm:flex-row sm:items-end sm:p-6`}
                         onSubmit={handleSubmit}
                     >
-                        <label className="grid gap-1">
+                        <label
+                            className={`${fieldLabelClassName} min-w-0 flex-1`}
+                        >
                             Lote
                             <select
-                                className="border px-2 py-1"
+                                className={inputClassName}
                                 value={lotId}
-                                onChange={(event) =>
-                                    setLotId(event.target.value)
-                                }
+                                disabled={loadingReport}
+                                onChange={(event) => {
+                                    setLotId(event.target.value);
+                                    setReport(null);
+                                    setError("");
+                                }}
                                 required
                             >
                                 <option value="">Selecciona un lote</option>
@@ -104,13 +166,16 @@ export default function LotReportPage({ title, reportType }) {
                                         key={`${lot.finca_id}-${lot.lote_id}`}
                                         value={lot.lote_id}
                                     >
-                                        Lote {lot.lote_id} ({lot.estado})
+                                        Lote {lot.lote_id} ·{" "}
+                                        {lot.estado === "ACTIVO"
+                                            ? "Activo"
+                                            : "Cerrado"}
                                     </option>
                                 ))}
                             </select>
                         </label>
                         <button
-                            className="border px-3 py-2"
+                            className={`${primaryButtonClassName} w-full sm:w-auto`}
                             type="submit"
                             disabled={!lotId || loadingReport}
                         >
@@ -119,86 +184,160 @@ export default function LotReportPage({ title, reportType }) {
                     </form>
                 )}
 
-                {error && <p role="alert">{error}</p>}
+                {loadingReport && (
+                    <p
+                        role="status"
+                        className={`${cardClassName} p-5 text-sm text-slate-600`}
+                    >
+                        Consultando el análisis del lote...
+                    </p>
+                )}
 
                 {report && isDeviationReport && (
-                    <section className="my-6">
-                        <p>
-                            Reglas: peso/postura preventiva desde 5% bajo meta,
-                            crítica desde 10%; alimento preventiva desde 10% de
-                            diferencia y crítica desde 20%; mortalidad preventiva
-                            al 80% del máximo.
-                        </p>
-                        {report.desviaciones.length === 0 ? (
-                            <p>No hay desviaciones que mostrar.</p>
-                        ) : (
-                            <div className="overflow-x-auto">
-                                <table className="w-full border-collapse text-left">
-                                    <thead>
-                                        <tr>
-                                            <th className="border p-2">
-                                                Indicador
-                                            </th>
-                                            <th className="border p-2">
-                                                Actual
-                                            </th>
-                                            <th className="border p-2">
-                                                Esperado
-                                            </th>
-                                            <th className="border p-2">
-                                                Diferencia (%)
-                                            </th>
-                                            <th className="border p-2">
-                                                Alerta
-                                            </th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {report.desviaciones.map((item) => (
-                                            <tr key={item.indicador}>
-                                                <td className="border p-2">
-                                                    {item.nombre}
-                                                </td>
-                                                <td className="border p-2">
-                                                    {item.actual}
-                                                </td>
-                                                <td className="border p-2">
-                                                    {item.esperado}
-                                                </td>
-                                                <td className="border p-2">
-                                                    {item.desviacion_pct}
-                                                </td>
-                                                <td className="border p-2">
-                                                    {item.nivel_alerta}
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
+                    <section className={`${cardClassName} p-5 sm:p-6`}>
+                        <div className="flex flex-col gap-4 border-b border-slate-100 pb-5 sm:flex-row sm:items-start sm:justify-between">
+                            <div className="max-w-3xl">
+                                <h2 className="text-xl font-bold text-slate-900">
+                                    Cómo se calculan las alertas
+                                </h2>
+                                <p className="mt-2 text-sm leading-6 text-slate-600">
+                                    Peso y postura: preventiva desde 5% bajo la
+                                    meta, crítica desde 10%. Alimento: preventiva
+                                    desde 10% de diferencia, crítica desde 20%.
+                                    Mortalidad: preventiva al alcanzar el 80%
+                                    del máximo y crítica si lo supera.
+                                </p>
                             </div>
+                            <MascotNote message="Una alerta orienta la revisión; no reemplaza el criterio técnico." />
+                        </div>
+
+                        <div className="mt-5 flex flex-wrap items-center gap-3">
+                            <span className="rounded-full bg-cream px-3 py-1.5 text-sm font-semibold text-slate-700">
+                                {deviations.length}{" "}
+                                {deviations.length === 1
+                                    ? "alerta"
+                                    : "alertas"}
+                            </span>
+                            <p className="text-sm text-slate-600">
+                                Lote {report.lote_id} · cálculo{" "}
+                                {report.fecha_calculo}
+                            </p>
+                        </div>
+
+                        {deviations.length === 0 ? (
+                            <p className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-4 text-sm font-medium text-emerald-900">
+                                No hay desviaciones que mostrar con los datos
+                                disponibles.
+                            </p>
+                        ) : (
+                            <ul className="mt-5 grid gap-3 lg:grid-cols-2">
+                                {deviations.map((item) => (
+                                    <li
+                                        className="rounded-xl border border-slate-200 bg-slate-50/60 p-4"
+                                        key={item.indicador}
+                                    >
+                                        <div className="flex flex-wrap items-start justify-between gap-2">
+                                            <h3 className="font-bold text-slate-900">
+                                                {item.nombre}
+                                            </h3>
+                                            <span
+                                                className={`rounded-full px-3 py-1 text-xs font-bold ${
+                                                    item.nivel_alerta ===
+                                                    "CRITICA"
+                                                        ? "bg-red-100 text-red-900"
+                                                        : "bg-amber-100 text-amber-900"
+                                                }`}
+                                            >
+                                                {item.nivel_alerta === "CRITICA"
+                                                    ? "Crítica"
+                                                    : "Preventiva"}
+                                            </span>
+                                        </div>
+                                        <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                                            <div>
+                                                <dt className="text-xs text-slate-500">
+                                                    Actual
+                                                </dt>
+                                                <dd className="mt-1 font-semibold text-slate-900">
+                                                    {formatMetric(item.actual)}
+                                                </dd>
+                                            </div>
+                                            <div>
+                                                <dt className="text-xs text-slate-500">
+                                                    Esperado
+                                                </dt>
+                                                <dd className="mt-1 font-semibold text-slate-900">
+                                                    {formatMetric(
+                                                        item.esperado,
+                                                    )}
+                                                </dd>
+                                            </div>
+                                            <div>
+                                                <dt className="text-xs text-slate-500">
+                                                    Diferencia
+                                                </dt>
+                                                <dd className="mt-1 font-semibold text-slate-900">
+                                                    {formatMetric(
+                                                        item.desviacion_pct,
+                                                    )}
+                                                    %
+                                                </dd>
+                                            </div>
+                                        </dl>
+                                    </li>
+                                ))}
+                            </ul>
                         )}
                     </section>
                 )}
 
                 {report && !isDeviationReport && (
-                    <section className="my-6 grid gap-3 sm:grid-cols-2">
-                        {Object.entries(indicatorLabels).map(([key, label]) => (
-                            <div className="border p-3" key={key}>
-                                <h2>{label}</h2>
-                                <p>{report[key] ?? "Sin datos"}</p>
+                    <>
+                        <section
+                            className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+                            aria-label="Indicadores del lote"
+                        >
+                            {Object.entries(indicatorLabels).map(
+                                ([key, label]) => (
+                                    <article
+                                        className={`${cardClassName} p-5`}
+                                        key={key}
+                                    >
+                                        <p className="text-sm font-semibold text-slate-500">
+                                            {label}
+                                        </p>
+                                        <p className="mt-3 text-2xl font-bold tracking-tight text-slate-900">
+                                            {formatMetric(report[key])}
+                                        </p>
+                                    </article>
+                                ),
+                            )}
+                        </section>
+                        <section
+                            className={`${cardClassName} grid gap-4 p-5 sm:grid-cols-2 sm:p-6`}
+                        >
+                            <div>
+                                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                                    Último registro diario
+                                </p>
+                                <p className="mt-1 font-semibold text-slate-900">
+                                    {report.fecha_ultimo_registro ??
+                                        "Sin registros"}
+                                </p>
                             </div>
-                        ))}
-                        <p>
-                            Último registro:{" "}
-                            {report.fecha_ultimo_registro ?? "Sin datos"}
-                        </p>
-                        <p>
-                            Último pesaje:{" "}
-                            {report.fecha_ultimo_pesaje ?? "Sin datos"}
-                        </p>
-                    </section>
+                            <div>
+                                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                                    Último pesaje
+                                </p>
+                                <p className="mt-1 font-semibold text-slate-900">
+                                    {report.fecha_ultimo_pesaje ??
+                                        "Sin pesajes"}
+                                </p>
+                            </div>
+                        </section>
+                    </>
                 )}
-            </main>
+            </PageLayout>
         </>
     );
 }

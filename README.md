@@ -92,6 +92,8 @@ Para desarrollo, deja la API PHP en `http://127.0.0.1:8000` y en otra terminal e
 
 El frontend implementa inicio de sesion, dashboard, gestion de lotes, registro diario, pesajes, eventos sanitarios, indicadores, desviaciones, planes de accion y gestion de trabajadores para administradores. La creacion y cierre de lotes requiere rol administrador; los lotes nuevos se vinculan a un galpon activo y una linea genetica existentes. El registro diario actualiza la poblacion del lote. El administrador puede crear planes vinculados a un lote, asignarlos a usuarios activos de la misma finca y fijar prioridad y fecha limite; el responsable o un administrador puede actualizar su estado. La integracion real con Gemini sigue pendiente. El asistente es una demostracion local: permite probar transcripcion de voz, pero sus mensajes permanecen en la pantalla y no se envian ni guardan.
 
+El favicon de la aplicacion esta en `frontend/public/favicon.ico`. La marca del login usa `frontend/src/assets/images/mascota.png`; conserva `FFL.txt` junto a la fuente Satoshi como referencia de su licencia.
+
 ## Usuarios y permisos
 
 Cada usuario pertenece a una sola finca. El correo es unico globalmente y las contrasenas se almacenan con `password_hash`.

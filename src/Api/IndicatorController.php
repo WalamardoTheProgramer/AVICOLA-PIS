@@ -14,7 +14,7 @@ final class IndicatorController
 
     public function indicators(int $fincaId, int $loteId): never
     {
-        JsonResponse::send($this->calculate($fincaId, $loteId));
+        JsonResponse::send($this->calculate($fincaId, $loteId, true));
     }
 
     public function deviations(int $fincaId, int $loteId): never
@@ -79,7 +79,7 @@ final class IndicatorController
         ]);
     }
 
-    private function calculate(int $fincaId, int $loteId): array
+    private function calculate(int $fincaId, int $loteId, bool $includeHistory = false): array
     {
         $lot = $this->connection->fetchAssociative(
             'SELECT linea_id, poblacion_inicial, poblacion_actual
@@ -124,29 +124,68 @@ final class IndicatorController
             ? null
             : (float) $daily['alimento_servido_kg'] * 1000 / $population;
 
-        return [
-            'data' => [
+        $data = [
+            'finca_id' => $fincaId,
+            'lote_id' => $loteId,
+            'edad_lote_dias' => $age,
+            'fecha_ultimo_registro' => $daily['fecha'] ?? null,
+            'fecha_ultimo_pesaje' => $weight['fecha'] ?? null,
+            'poblacion_actual' => $population,
+            'mortalidad_acumulada_pct' => $initialPopulation === 0
+                ? null
+                : $mortality * 100 / $initialPopulation,
+            'alimento_por_ave_g' => $feedPerBird,
+            'peso_promedio_g' => $weight === false ? null : (float) $weight['peso_promedio_g'],
+            'uniformidad_pct' => $weight === false ? null : $this->nullableFloat($weight['uniformidad_pct']),
+            'postura_pct' => $daily === false || $population === 0
+                ? null
+                : (int) $daily['huevos_totales'] * 100 / $population,
+            'peso_esperado_g' => $weightCurve === false ? null : $this->nullableFloat($weightCurve['peso_esperado_g']),
+            'consumo_ave_esperado_g' => $dailyCurve === false ? null : $this->nullableFloat($dailyCurve['consumo_ave_esperado_g']),
+            'mortalidad_acum_max_pct' => $dailyCurve === false ? null : $this->nullableFloat($dailyCurve['mortalidad_acum_max_pct']),
+            'postura_esperada_pct' => $dailyCurve === false ? null : $this->nullableFloat($dailyCurve['postura_esperada_pct']),
+        ];
+
+        if ($includeHistory) {
+            $data['historial_pesajes'] = $this->weighingHistory(
+                $fincaId,
+                $loteId,
+                (int) $lot['linea_id'],
+            );
+        }
+
+        return ['data' => $data];
+    }
+
+    private function weighingHistory(int $fincaId, int $loteId, int $lineId): array
+    {
+        $records = $this->connection->fetchAllAssociative(
+            'SELECT ps.fecha, ps.edad_lote_dias, ps.peso_promedio_g, cs.peso_esperado_g
+             FROM pesajes_semanales ps
+             LEFT JOIN curvas_estandar cs
+               ON cs.linea_id = :linea_id
+              AND cs.edad_dias = ps.edad_lote_dias
+             WHERE ps.finca_id = :finca_id AND ps.lote_id = :lote_id
+             ORDER BY ps.fecha DESC, ps.pesaje_id DESC
+             LIMIT 12',
+            [
                 'finca_id' => $fincaId,
                 'lote_id' => $loteId,
-                'edad_lote_dias' => $age,
-                'fecha_ultimo_registro' => $daily['fecha'] ?? null,
-                'fecha_ultimo_pesaje' => $weight['fecha'] ?? null,
-                'poblacion_actual' => $population,
-                'mortalidad_acumulada_pct' => $initialPopulation === 0
-                    ? null
-                    : $mortality * 100 / $initialPopulation,
-                'alimento_por_ave_g' => $feedPerBird,
-                'peso_promedio_g' => $weight === false ? null : (float) $weight['peso_promedio_g'],
-                'uniformidad_pct' => $weight === false ? null : $this->nullableFloat($weight['uniformidad_pct']),
-                'postura_pct' => $daily === false || $population === 0
-                    ? null
-                    : (int) $daily['huevos_totales'] * 100 / $population,
-                'peso_esperado_g' => $weightCurve === false ? null : $this->nullableFloat($weightCurve['peso_esperado_g']),
-                'consumo_ave_esperado_g' => $dailyCurve === false ? null : $this->nullableFloat($dailyCurve['consumo_ave_esperado_g']),
-                'mortalidad_acum_max_pct' => $dailyCurve === false ? null : $this->nullableFloat($dailyCurve['mortalidad_acum_max_pct']),
-                'postura_esperada_pct' => $dailyCurve === false ? null : $this->nullableFloat($dailyCurve['postura_esperada_pct']),
+                'linea_id' => $lineId,
             ],
-        ];
+        );
+
+        return array_map(
+            static fn (array $record): array => [
+                'fecha' => (string) $record['fecha'],
+                'edad_lote_dias' => (int) $record['edad_lote_dias'],
+                'peso_promedio_g' => (float) $record['peso_promedio_g'],
+                'peso_esperado_g' => $record['peso_esperado_g'] === null
+                    ? null
+                    : (float) $record['peso_esperado_g'],
+            ],
+            array_reverse($records),
+        );
     }
 
     private function curveForAge(int|string $lineId, ?int $age): array|false

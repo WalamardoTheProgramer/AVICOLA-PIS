@@ -1,10 +1,38 @@
 import { useEffect, useState } from "react";
 import AppNavigation from "../components/AppNavigation.jsx";
+import MascotNote from "../components/MascotNote.jsx";
+import PageLayout, {
+    cardClassName,
+    fieldLabelClassName,
+    inputClassName,
+    primaryButtonClassName,
+} from "../components/PageLayout.jsx";
 import { useSession } from "../context/SessionContext.jsx";
 import { api } from "../api.js";
 import { localDateValue } from "../utils/localDateValue.js";
 
 const STATUSES = ["PENDIENTE", "EN_PROGRESO", "COMPLETADO", "CANCELADO"];
+
+const statusLabels = {
+    PENDIENTE: "Pendiente",
+    EN_PROGRESO: "En progreso",
+    COMPLETADO: "Completado",
+    CANCELADO: "Cancelado",
+};
+
+const priorityClasses = {
+    BAJA: "bg-slate-100 text-slate-700",
+    MEDIA: "bg-blue-100 text-blue-800",
+    ALTA: "bg-amber-100 text-amber-900",
+    CRITICA: "bg-red-100 text-red-900",
+};
+
+const priorityLabels = {
+    BAJA: "Baja",
+    MEDIA: "Media",
+    ALTA: "Alta",
+    CRITICA: "Crítica",
+};
 
 function emptyForm() {
     return {
@@ -92,27 +120,48 @@ export default function ActionPlansPage() {
     return (
         <>
             <AppNavigation />
-            <main className="mx-auto my-6 max-w-5xl">
-                <h1 className="text-2xl">Planes de acción</h1>
-                <p>
-                    Asigna tareas de seguimiento a usuarios de tu finca y
-                    actualiza su estado.
-                </p>
-                {error && <p role="alert">{error}</p>}
-                {loading && <p role="status">Cargando planes...</p>}
-
+            <PageLayout
+                eyebrow="Seguimiento"
+                title="Planes de acción"
+                description="Asigna tareas a tu equipo y consulta su avance en un solo lugar."
+                aside={
+                    <MascotNote message="Cada responsable puede actualizar el estado de sus tareas." />
+                }
+            >
+                {error && (
+                    <p
+                        role="alert"
+                        className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+                    >
+                        {error}
+                    </p>
+                )}
+                {loading && (
+                    <p
+                        role="status"
+                        className={`${cardClassName} p-5 text-sm text-slate-600`}
+                    >
+                        Cargando planes...
+                    </p>
+                )}
                 {user.rol === "ADMINISTRADOR" && !loading && (
                     <form
-                        className="my-6 grid gap-3 border p-4 sm:grid-cols-2"
+                        className={`${cardClassName} grid gap-4 p-5 sm:grid-cols-2 sm:p-6`}
                         onSubmit={handleCreate}
                     >
-                        <h2 className="text-xl sm:col-span-2">
-                            Crear plan de acción
-                        </h2>
-                        <label>
+                        <div className="sm:col-span-2">
+                            <h2 className="text-xl font-bold text-slate-900">
+                                Crear plan de acción
+                            </h2>
+                            <p className="mt-1 text-sm text-slate-600">
+                                Define una tarea, su responsable y una fecha de
+                                seguimiento.
+                            </p>
+                        </div>
+                        <label className={fieldLabelClassName}>
                             Lote activo
                             <select
-                                className="block w-full border p-2"
+                                className={inputClassName}
                                 required
                                 value={form.lote_id}
                                 onChange={(event) =>
@@ -133,10 +182,10 @@ export default function ActionPlansPage() {
                                 ))}
                             </select>
                         </label>
-                        <label>
+                        <label className={fieldLabelClassName}>
                             Responsable
                             <select
-                                className="block w-full border p-2"
+                                className={inputClassName}
                                 required
                                 value={form.responsable_usuario_id}
                                 onChange={(event) =>
@@ -158,10 +207,10 @@ export default function ActionPlansPage() {
                                 ))}
                             </select>
                         </label>
-                        <label>
+                        <label className={fieldLabelClassName}>
                             Título
                             <input
-                                className="block w-full border p-2"
+                                className={inputClassName}
                                 maxLength="120"
                                 required
                                 value={form.titulo}
@@ -173,10 +222,10 @@ export default function ActionPlansPage() {
                                 }
                             />
                         </label>
-                        <label>
+                        <label className={fieldLabelClassName}>
                             Prioridad
                             <select
-                                className="block w-full border p-2"
+                                className={inputClassName}
                                 value={form.prioridad}
                                 onChange={(event) =>
                                     setForm({
@@ -188,16 +237,16 @@ export default function ActionPlansPage() {
                                 {["BAJA", "MEDIA", "ALTA", "CRITICA"].map(
                                     (priority) => (
                                         <option key={priority} value={priority}>
-                                            {priority}
+                                            {priorityLabels[priority]}
                                         </option>
                                     ),
                                 )}
                             </select>
                         </label>
-                        <label>
+                        <label className={fieldLabelClassName}>
                             Fecha límite
                             <input
-                                className="block w-full border p-2"
+                                className={inputClassName}
                                 type="date"
                                 required
                                 value={form.fecha_limite}
@@ -209,10 +258,12 @@ export default function ActionPlansPage() {
                                 }
                             />
                         </label>
-                        <label className="sm:col-span-2">
+                        <label
+                            className={`${fieldLabelClassName} sm:col-span-2`}
+                        >
                             Descripción / acciones
                             <textarea
-                                className="block w-full border p-2"
+                                className={`${inputClassName} min-h-28 resize-y`}
                                 maxLength="5000"
                                 required
                                 rows="3"
@@ -226,65 +277,111 @@ export default function ActionPlansPage() {
                             />
                         </label>
                         <button
-                            className="border px-3 py-2 sm:col-span-2"
+                            className={`${primaryButtonClassName} w-full sm:col-span-2 sm:w-fit`}
                             type="submit"
                             disabled={saving || !lots.length || !responsibles.length}
                         >
                             {saving ? "Guardando..." : "Crear plan"}
                         </button>
                         {(!lots.length || !responsibles.length) && (
-                            <p className="sm:col-span-2">
-                                Se necesita un lote activo y al menos un usuario
-                                activo para asignar el plan.
+                            <p className="rounded-xl bg-cream px-4 py-3 text-sm text-slate-700 sm:col-span-2">
+                                Para asignar un plan se necesita al menos un
+                                lote activo y un usuario activo en la finca.
                             </p>
                         )}
                     </form>
                 )}
 
-                {!loading && plans.length === 0 && (
-                    <p>No hay planes de acción registrados.</p>
+                {!loading && !error && plans.length === 0 && (
+                    <section
+                        className={`${cardClassName} p-8 text-center`}
+                    >
+                        <h2 className="text-lg font-bold text-slate-900">
+                            Aún no hay planes de acción
+                        </h2>
+                        <p className="mt-2 text-sm text-slate-600">
+                            {user.rol === "ADMINISTRADOR"
+                                ? "Crea el primer plan para organizar el seguimiento de la finca."
+                                : "Cuando te asignen una tarea, aparecerá aquí."}
+                        </p>
+                    </section>
                 )}
                 {!loading && plans.length > 0 && (
-                    <div className="overflow-x-auto">
-                        <table className="w-full border-collapse text-left">
-                            <thead>
-                                <tr>
-                                    <th className="border p-2">Plan</th>
-                                    <th className="border p-2">Lote</th>
-                                    <th className="border p-2">Responsable</th>
-                                    <th className="border p-2">Prioridad</th>
-                                    <th className="border p-2">Fecha límite</th>
-                                    <th className="border p-2">Estado</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {plans.map((plan) => (
-                                    <tr key={`${plan.finca_id}-${plan.plan_id}`}>
-                                        <td className="border p-2">
-                                            <strong>{plan.titulo}</strong>
-                                            <p>{plan.descripcion}</p>
-                                        </td>
-                                        <td className="border p-2">
-                                            {plan.lote_id}
-                                        </td>
-                                        <td className="border p-2">
-                                            {plan.responsable_nombre}
-                                        </td>
-                                        <td className="border p-2">
-                                            {plan.prioridad}
-                                        </td>
-                                        <td className="border p-2">
-                                            {plan.fecha_limite}
-                                        </td>
-                                        <td className="border p-2">
-                                            {user.rol === "ADMINISTRADOR" ||
-                                            Number(plan.es_responsable) === 1 ? (
+                    <>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <h2 className="text-lg font-bold text-slate-900">
+                                Tareas de la finca
+                            </h2>
+                            <p className="text-sm text-slate-500">
+                                {plans.length}{" "}
+                                {plans.length === 1 ? "plan" : "planes"}
+                            </p>
+                        </div>
+                        <ul className="grid gap-4 lg:grid-cols-2">
+                            {plans.map((plan) => {
+                                const canUpdate =
+                                    user.rol === "ADMINISTRADOR" ||
+                                    Number(plan.es_responsable) === 1;
+                                const isUpdating =
+                                    String(updatingPlanId) ===
+                                    String(plan.plan_id);
+
+                                return (
+                                    <li
+                                        className={`${cardClassName} flex flex-col p-5 sm:p-6`}
+                                        key={`${plan.finca_id}-${plan.plan_id}`}
+                                    >
+                                        <div className="flex flex-wrap items-start justify-between gap-3">
+                                            <div className="min-w-0 flex-1">
+                                                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                                                    Lote {plan.lote_id}
+                                                </p>
+                                                <h3 className="mt-1 wrap-break-word text-lg font-bold text-slate-900">
+                                                    {plan.titulo}
+                                                </h3>
+                                            </div>
+                                            <span
+                                                className={`rounded-full px-3 py-1 text-xs font-bold ${
+                                                    priorityClasses[
+                                                        plan.prioridad
+                                                    ] ?? priorityClasses.MEDIA
+                                                }`}
+                                            >
+                                                {priorityLabels[
+                                                    plan.prioridad
+                                                ] ?? "Media"}
+                                            </span>
+                                        </div>
+                                        <p className="mt-3 whitespace-pre-line wrap-break-word text-sm leading-6 text-slate-600">
+                                            {plan.descripcion}
+                                        </p>
+                                        <dl className="mt-5 grid gap-3 border-t border-slate-100 pt-4 sm:grid-cols-2">
+                                            <div>
+                                                <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                                                    Responsable
+                                                </dt>
+                                                <dd className="mt-1 text-sm font-medium text-slate-800">
+                                                    {plan.responsable_nombre}
+                                                </dd>
+                                            </div>
+                                            <div>
+                                                <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                                                    Fecha límite
+                                                </dt>
+                                                <dd className="mt-1 text-sm font-medium text-slate-800">
+                                                    {plan.fecha_limite}
+                                                </dd>
+                                            </div>
+                                        </dl>
+                                        <div className="mt-5 flex flex-col gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
+                                            <span className="text-sm font-semibold text-slate-700">
+                                                Estado
+                                            </span>
+                                            {canUpdate ? (
                                                 <select
                                                     aria-label={`Estado del plan ${plan.titulo}`}
-                                                    disabled={
-                                                        updatingPlanId ===
-                                                        plan.plan_id
-                                                    }
+                                                    className={`${inputClassName} sm:max-w-52`}
+                                                    disabled={isUpdating}
                                                     value={plan.estado}
                                                     onChange={(event) =>
                                                         handleStatusChange(
@@ -298,21 +395,27 @@ export default function ActionPlansPage() {
                                                             key={status}
                                                             value={status}
                                                         >
-                                                            {status}
+                                                            {statusLabels[
+                                                                status
+                                                            ]}
                                                         </option>
                                                     ))}
                                                 </select>
                                             ) : (
-                                                plan.estado
+                                                <span className="rounded-full bg-slate-100 px-3 py-1.5 text-sm font-semibold text-slate-700">
+                                                    {statusLabels[
+                                                        plan.estado
+                                                    ] ?? plan.estado}
+                                                </span>
                                             )}
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
+                                        </div>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    </>
                 )}
-            </main>
+            </PageLayout>
         </>
     );
 }

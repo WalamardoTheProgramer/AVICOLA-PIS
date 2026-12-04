@@ -1,6 +1,14 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import AppNavigation from "../components/AppNavigation.jsx";
+import MascotNote from "../components/MascotNote.jsx";
+import PageLayout, {
+    cardClassName,
+    fieldLabelClassName,
+    inputClassName,
+    primaryButtonClassName,
+    secondaryButtonClassName,
+} from "../components/PageLayout.jsx";
 import { useSession } from "../context/SessionContext.jsx";
 import { api } from "../api.js";
 import { localDateValue } from "../utils/localDateValue.js";
@@ -12,6 +20,7 @@ export default function LotsPage() {
     const [geneticLines, setGeneticLines] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [success, setSuccess] = useState("");
     const [saving, setSaving] = useState(false);
     const [closingLotId, setClosingLotId] = useState(null);
     const [form, setForm] = useState({
@@ -57,6 +66,7 @@ export default function LotsPage() {
     async function handleCreateLot(event) {
         event.preventDefault();
         setError("");
+        setSuccess("");
         setSaving(true);
         try {
             const { data } = await api.createLot(user.finca_id, {
@@ -74,6 +84,7 @@ export default function LotsPage() {
                 edad_ingreso_dias: "0",
                 poblacion_inicial: "",
             });
+            setSuccess("El lote se creó correctamente.");
         } catch (requestError) {
             setError(requestError.message);
         } finally {
@@ -83,6 +94,7 @@ export default function LotsPage() {
 
     async function handleCloseLot(lotId) {
         setError("");
+        setSuccess("");
         setClosingLotId(lotId);
         try {
             await api.closeLot(user.finca_id, lotId);
@@ -93,6 +105,7 @@ export default function LotsPage() {
                         : lot,
                 ),
             );
+            setSuccess(`El lote ${lotId} se cerró correctamente.`);
         } catch (requestError) {
             setError(requestError.message);
         } finally {
@@ -100,207 +113,373 @@ export default function LotsPage() {
         }
     }
 
+    const activeLots = lots.filter((lot) => lot.estado === "ACTIVO");
+    const closedLots = lots.filter((lot) => lot.estado === "CERRADO");
+    const currentPopulation = activeLots.reduce(
+        (total, lot) => total + Number(lot.poblacion_actual ?? 0),
+        0,
+    );
+
     return (
         <>
             <AppNavigation />
-            <main className="mx-auto my-6 max-w-5xl">
-                <h1 className="text-2xl">Lotes de la finca</h1>
-                <p>Consulta los lotes asociados a tu finca.</p>
+            <PageLayout
+                eyebrow="Producción"
+                title="Lotes de la finca"
+                description="Consulta el estado de cada lote y administra su ciclo productivo."
+                aside={
+                    <MascotNote message="Cada lote tiene su propio seguimiento." />
+                }
+            >
+                <section
+                    aria-label="Resumen de lotes"
+                    className="grid gap-4 sm:grid-cols-3"
+                >
+                    {[
+                        {
+                            label: "Lotes activos",
+                            value: activeLots.length,
+                            detail: "En operación",
+                        },
+                        {
+                            label: "Aves actuales",
+                            value: new Intl.NumberFormat("es-CO").format(
+                                currentPopulation,
+                            ),
+                            detail: "En lotes activos",
+                        },
+                        {
+                            label: "Lotes cerrados",
+                            value: closedLots.length,
+                            detail: "En el historial",
+                        },
+                    ].map((stat) => (
+                        <article
+                            key={stat.label}
+                            className={`${cardClassName} p-5`}
+                        >
+                            <p className="text-sm font-semibold text-slate-500">
+                                {stat.label}
+                            </p>
+                            <p className="mt-2 text-3xl font-bold tracking-tight text-slate-900">
+                                {stat.value}
+                            </p>
+                            <p className="mt-1 text-sm text-slate-500">
+                                {stat.detail}
+                            </p>
+                        </article>
+                    ))}
+                </section>
 
-                {loading && <p role="status">Cargando lotes...</p>}
-                {error && <p role="alert">{error}</p>}
+                {error && (
+                    <p
+                        role="alert"
+                        className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+                    >
+                        {error}
+                    </p>
+                )}
+                {success && (
+                    <p
+                        role="status"
+                        className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
+                    >
+                        {success}
+                    </p>
+                )}
+                {loading && (
+                    <p
+                        role="status"
+                        className={`${cardClassName} p-5 text-sm text-slate-600`}
+                    >
+                        Cargando lotes...
+                    </p>
+                )}
 
                 {user.rol === "ADMINISTRADOR" && !loading && (
                     <form
-                        className="my-6 grid gap-3 border p-4 sm:grid-cols-2"
+                        className={`${cardClassName} grid gap-5 p-5 sm:p-6`}
                         onSubmit={handleCreateLot}
                     >
-                        <h2 className="text-xl sm:col-span-2">
-                            Crear lote
-                        </h2>
-                        <label>
-                            Galpón
-                            <select
-                                className="block w-full border p-2"
-                                required
-                                value={form.galpon_id}
-                                onChange={(event) =>
-                                    setForm({
-                                        ...form,
-                                        galpon_id: event.target.value,
-                                    })
-                                }
-                            >
-                                <option value="">Selecciona un galpón</option>
-                                {houses.map((house) => (
-                                    <option
-                                        key={house.galpon_id}
-                                        value={house.galpon_id}
-                                    >
-                                        {house.codigo_galpon} (ID {house.galpon_id})
-                                    </option>
-                                ))}
-                            </select>
-                        </label>
-                        <label>
-                            Línea genética
-                            <select
-                                className="block w-full border p-2"
-                                required
-                                value={form.linea_id}
-                                onChange={(event) =>
-                                    setForm({
-                                        ...form,
-                                        linea_id: event.target.value,
-                                    })
-                                }
-                            >
-                                <option value="">Selecciona una línea</option>
-                                {geneticLines.map((line) => (
-                                    <option
-                                        key={line.linea_id}
-                                        value={line.linea_id}
-                                    >
-                                        {line.nombre} ({line.tipo_produccion})
-                                    </option>
-                                ))}
-                            </select>
-                        </label>
-                        <label>
-                            Fecha de ingreso
-                            <input
-                                className="block w-full border p-2"
-                                type="date"
-                                required
-                                value={form.fecha_ingreso}
-                                onChange={(event) =>
-                                    setForm({
-                                        ...form,
-                                        fecha_ingreso: event.target.value,
-                                    })
-                                }
-                            />
-                        </label>
-                        <label>
-                            Edad al ingreso (días)
-                            <input
-                                className="block w-full border p-2"
-                                type="number"
-                                min="0"
-                                required
-                                value={form.edad_ingreso_dias}
-                                onChange={(event) =>
-                                    setForm({
-                                        ...form,
-                                        edad_ingreso_dias: event.target.value,
-                                    })
-                                }
-                            />
-                        </label>
-                        <label>
-                            Población inicial
-                            <input
-                                className="block w-full border p-2"
-                                type="number"
-                                min="1"
-                                required
-                                value={form.poblacion_inicial}
-                                onChange={(event) =>
-                                    setForm({
-                                        ...form,
-                                        poblacion_inicial: event.target.value,
-                                    })
-                                }
-                            />
-                        </label>
+                        <div>
+                            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#566545]">
+                                Administración
+                            </p>
+                            <h2 className="mt-1 text-xl font-bold text-slate-900">
+                                Crear lote
+                            </h2>
+                            <p className="mt-1 text-sm text-slate-600">
+                                Completa los datos de ingreso para iniciar el
+                                seguimiento.
+                            </p>
+                        </div>
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            <label className={fieldLabelClassName}>
+                                Galpón
+                                <select
+                                    className={inputClassName}
+                                    required
+                                    value={form.galpon_id}
+                                    onChange={(event) =>
+                                        setForm({
+                                            ...form,
+                                            galpon_id: event.target.value,
+                                        })
+                                    }
+                                >
+                                    <option value="">Selecciona un galpón</option>
+                                    {houses.map((house) => (
+                                        <option
+                                            key={house.galpon_id}
+                                            value={house.galpon_id}
+                                        >
+                                            {house.codigo_galpon} (ID{" "}
+                                            {house.galpon_id})
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                            <label className={fieldLabelClassName}>
+                                Línea genética
+                                <select
+                                    className={inputClassName}
+                                    required
+                                    value={form.linea_id}
+                                    onChange={(event) =>
+                                        setForm({
+                                            ...form,
+                                            linea_id: event.target.value,
+                                        })
+                                    }
+                                >
+                                    <option value="">Selecciona una línea</option>
+                                    {geneticLines.map((line) => (
+                                        <option
+                                            key={line.linea_id}
+                                            value={line.linea_id}
+                                        >
+                                            {line.nombre} (
+                                            {line.tipo_produccion})
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                            <label className={fieldLabelClassName}>
+                                Fecha de ingreso
+                                <input
+                                    className={inputClassName}
+                                    type="date"
+                                    required
+                                    value={form.fecha_ingreso}
+                                    onChange={(event) =>
+                                        setForm({
+                                            ...form,
+                                            fecha_ingreso: event.target.value,
+                                        })
+                                    }
+                                />
+                            </label>
+                            <label className={fieldLabelClassName}>
+                                Edad al ingreso (días)
+                                <input
+                                    className={inputClassName}
+                                    type="number"
+                                    min="0"
+                                    required
+                                    value={form.edad_ingreso_dias}
+                                    onChange={(event) =>
+                                        setForm({
+                                            ...form,
+                                            edad_ingreso_dias: event.target.value,
+                                        })
+                                    }
+                                />
+                            </label>
+                            <label className={fieldLabelClassName}>
+                                Población inicial
+                                <input
+                                    className={inputClassName}
+                                    type="number"
+                                    min="1"
+                                    required
+                                    value={form.poblacion_inicial}
+                                    onChange={(event) =>
+                                        setForm({
+                                            ...form,
+                                            poblacion_inicial: event.target.value,
+                                        })
+                                    }
+                                />
+                            </label>
+                        </div>
+                        {(!houses.length || !geneticLines.length) && (
+                            <p className="rounded-xl bg-cream/60 px-4 py-3 text-sm text-slate-700">
+                                Se necesita al menos un galpón y una línea
+                                genética registrados para crear lotes.
+                            </p>
+                        )}
                         <button
-                            className="border px-3 py-2 sm:col-span-2"
+                            className={`${primaryButtonClassName} w-full sm:w-fit`}
                             type="submit"
-                            disabled={saving || !houses.length || !geneticLines.length}
+                            disabled={
+                                saving ||
+                                !houses.length ||
+                                !geneticLines.length
+                            }
                         >
                             {saving ? "Guardando..." : "Crear lote"}
                         </button>
-                        {(!houses.length || !geneticLines.length) && (
-                            <p className="sm:col-span-2">
-                                Se necesita al menos un galpón y una línea genética
-                                registrados para crear lotes.
-                            </p>
-                        )}
                     </form>
                 )}
 
                 {!loading && !error && lots.length === 0 && (
-                    <p>No hay lotes registrados.</p>
-                )}
-                {!loading && !error && lots.length > 0 && (
-                    <div className="overflow-x-auto">
-                        <table className="w-full border-collapse text-left">
-                            <thead>
-                                <tr>
-                                    <th className="border p-2">Lote</th>
-                                    <th className="border p-2">Galpón</th>
-                                    <th className="border p-2">Estado</th>
-                                    <th className="border p-2">
-                                        Población actual
-                                    </th>
-                                    <th className="border p-2">Acción</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {lots.map((lot) => (
-                                    <tr
-                                        key={`${lot.finca_id}-${lot.lote_id}`}
-                                    >
-                                        <td className="border p-2">
-                                            {lot.lote_id}
-                                        </td>
-                                        <td className="border p-2">
-                                            {lot.galpon_id}
-                                        </td>
-                                        <td className="border p-2">
-                                            {lot.estado}
-                                        </td>
-                                        <td className="border p-2">
-                                            {lot.poblacion_actual}
-                                        </td>
-                                        <td className="border p-2">
-                                            {lot.estado === "ACTIVO" ? (
-                                                <div className="flex flex-wrap gap-3">
-                                                    <Link
-                                                        className="underline"
-                                                        to="/registro-diario"
-                                                        state={{
-                                                            lotId: lot.lote_id,
-                                                        }}
-                                                    >
-                                                        Registrar datos
-                                                    </Link>
-                                                    {user.rol === "ADMINISTRADOR" && (
-                                                        <button
-                                                            className="underline"
-                                                            type="button"
-                                                            disabled={closingLotId === lot.lote_id}
-                                                            onClick={() =>
-                                                                handleCloseLot(lot.lote_id)
-                                                            }
-                                                        >
-                                                            {closingLotId === lot.lote_id
-                                                                ? "Cerrando..."
-                                                                : "Cerrar lote"}
-                                                        </button>
-                                                    )}
-                                                </div>
-                                            ) : (
-                                                "—"
-                                            )}
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
+                    <div className={`${cardClassName} p-8 text-center`}>
+                        <h2 className="text-lg font-bold text-slate-900">
+                            Aún no hay lotes registrados
+                        </h2>
+                        <p className="mt-2 text-sm text-slate-600">
+                            {user.rol === "ADMINISTRADOR"
+                                ? "Completa el formulario para crear el primer lote."
+                                : "Un administrador de la finca podrá crear el primer lote."}
+                        </p>
                     </div>
                 )}
-            </main>
+
+                {!loading && lots.length > 0 && (
+                    <section aria-labelledby="lots-heading">
+                        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+                            <div>
+                                <h2
+                                    id="lots-heading"
+                                    className="text-xl font-bold text-slate-900"
+                                >
+                                    Todos los lotes
+                                </h2>
+                                <p className="mt-1 text-sm text-slate-600">
+                                    {lots.length}{" "}
+                                    {lots.length === 1
+                                        ? "lote registrado"
+                                        : "lotes registrados"}
+                                </p>
+                            </div>
+                        </div>
+                        <ul className="grid gap-4 lg:grid-cols-2">
+                            {lots.map((lot) => (
+                                <li
+                                    className={`${cardClassName} p-5 sm:p-6`}
+                                    key={`${lot.finca_id}-${lot.lote_id}`}
+                                >
+                                    <div className="flex items-start justify-between gap-3">
+                                        <div>
+                                            <p className="text-xs font-bold uppercase tracking-wide text-[#566545]">
+                                                Lote {lot.lote_id}
+                                            </p>
+                                            <h3 className="mt-1 text-lg font-bold text-slate-900">
+                                                Galpón {lot.galpon_id}
+                                            </h3>
+                                        </div>
+                                        <span
+                                            className={`rounded-full px-3 py-1 text-xs font-bold ${
+                                                lot.estado === "ACTIVO"
+                                                    ? "bg-emerald-50 text-emerald-900"
+                                                    : "bg-slate-100 text-slate-700"
+                                            }`}
+                                        >
+                                            {lot.estado === "ACTIVO"
+                                                ? "Activo"
+                                                : "Cerrado"}
+                                        </span>
+                                    </div>
+                                    <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-slate-100 pt-4">
+                                        <div>
+                                            <dt className="text-xs font-medium text-slate-500">
+                                                Población actual
+                                            </dt>
+                                            <dd className="mt-1 font-semibold text-slate-900">
+                                                {new Intl.NumberFormat(
+                                                    "es-CO",
+                                                ).format(
+                                                    Number(
+                                                        lot.poblacion_actual ??
+                                                            0,
+                                                    ),
+                                                )}{" "}
+                                                aves
+                                            </dd>
+                                        </div>
+                                        <div>
+                                            <dt className="text-xs font-medium text-slate-500">
+                                                Ingreso
+                                            </dt>
+                                            <dd className="mt-1 font-semibold text-slate-900">
+                                                {lot.fecha_ingreso}
+                                            </dd>
+                                        </div>
+                                        <div>
+                                            <dt className="text-xs font-medium text-slate-500">
+                                                Población inicial
+                                            </dt>
+                                            <dd className="mt-1 font-semibold text-slate-900">
+                                                {new Intl.NumberFormat(
+                                                    "es-CO",
+                                                ).format(
+                                                    Number(
+                                                        lot.poblacion_inicial ??
+                                                            0,
+                                                    ),
+                                                )}{" "}
+                                                aves
+                                            </dd>
+                                        </div>
+                                        <div>
+                                            <dt className="text-xs font-medium text-slate-500">
+                                                Edad al ingreso
+                                            </dt>
+                                            <dd className="mt-1 font-semibold text-slate-900">
+                                                {lot.edad_ingreso_dias} días
+                                            </dd>
+                                        </div>
+                                    </dl>
+                                    {lot.estado === "ACTIVO" && (
+                                        <div className="mt-5 flex flex-wrap gap-3 border-t border-slate-100 pt-4">
+                                            <Link
+                                                className={primaryButtonClassName}
+                                                to="/registro-diario"
+                                                state={{
+                                                    lotId: lot.lote_id,
+                                                }}
+                                            >
+                                                Registrar actividad
+                                            </Link>
+                                            {user.rol === "ADMINISTRADOR" && (
+                                                <button
+                                                    className={
+                                                        secondaryButtonClassName
+                                                    }
+                                                    type="button"
+                                                    disabled={
+                                                        closingLotId ===
+                                                        lot.lote_id
+                                                    }
+                                                    onClick={() =>
+                                                        handleCloseLot(
+                                                            lot.lote_id,
+                                                        )
+                                                    }
+                                                >
+                                                    {closingLotId === lot.lote_id
+                                                        ? "Cerrando..."
+                                                        : "Cerrar lote"}
+                                                </button>
+                                            )}
+                                        </div>
+                                    )}
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                )}
+            </PageLayout>
         </>
     );
 }
