@@ -201,6 +201,7 @@ export default function DailyRecordPage() {
         <>
             <AppNavigation />
             <PageLayout
+                compactTop
                 eyebrow="Registro de producción"
                 title="Registro diario"
                 description="Consulta los registros recientes de cada lote y captura una nueva actividad cuando lo necesites."

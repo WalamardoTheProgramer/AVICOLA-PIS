@@ -77,7 +77,10 @@ final class DailyRecordController
 
             $this->connection->executeStatement(
                 'UPDATE lotes_aves
-                 SET poblacion_actual = GREATEST(0, poblacion_actual - (:mortalidad + :descarte))
+                 SET poblacion_actual = GREATEST(
+                     0,
+                     poblacion_actual - (CAST(:mortalidad AS INT) + CAST(:descarte AS INT))
+                 )
                  WHERE finca_id = :finca_id AND lote_id = :lote_id',
                 [
                     'mortalidad' => $record['mortalidad_dia'],
