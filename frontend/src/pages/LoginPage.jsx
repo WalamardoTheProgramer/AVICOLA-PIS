@@ -11,6 +11,7 @@ export default function LoginPage() {
     const navigate = useNavigate();
     const [error, setError] = useState("");
     const [submitting, setSubmitting] = useState(false);
+    const [passwordVisible, setPasswordVisible] = useState(false);
 
     async function handleSubmit(event) {
         event.preventDefault();
@@ -61,7 +62,7 @@ export default function LoginPage() {
                     </header>
 
                     <div className="mx-auto my-auto w-full max-w-md py-12">
-                        <p className="mb-3 text-xs font-bold uppercase tracking-[0.16em] text-olive">
+                        <p className="mb-3 text-xs font-bold uppercase tracking-[0.16em] text-olive-dark">
                             Portal de finca
                         </p>
                         <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
@@ -86,14 +87,31 @@ export default function LoginPage() {
                             </label>
                             <label className="grid gap-2 text-sm font-medium text-slate-700">
                                 Contraseña
-                                <input
-                                    className="w-full rounded-lg border border-olive bg-white px-4 py-3 font-normal outline-none transition placeholder:text-slate-500 focus-visible:ring-2 focus-visible:ring-olive focus-visible:ring-offset-2"
-                                    name="password"
-                                    type="password"
-                                    autoComplete="current-password"
-                                    placeholder="Ingresa tu contraseña"
-                                    required
-                                />
+                                <span className="relative block">
+                                    <input
+                                        className="w-full rounded-lg border border-olive bg-white px-4 py-3 pr-20 font-normal outline-none transition placeholder:text-slate-500 focus-visible:ring-2 focus-visible:ring-olive focus-visible:ring-offset-2"
+                                        name="password"
+                                        type={passwordVisible ? "text" : "password"}
+                                        autoComplete="current-password"
+                                        placeholder="Ingresa tu contraseña"
+                                        required
+                                    />
+                                    <button
+                                        type="button"
+                                        className="absolute inset-y-0 right-3 my-auto min-h-9 rounded-md px-2 text-xs font-semibold text-olive-dark underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-olive"
+                                        aria-label={
+                                            passwordVisible
+                                                ? "Ocultar contraseña"
+                                                : "Mostrar contraseña"
+                                        }
+                                        aria-pressed={passwordVisible}
+                                        onClick={() =>
+                                            setPasswordVisible((visible) => !visible)
+                                        }
+                                    >
+                                        {passwordVisible ? "Ocultar" : "Mostrar"}
+                                    </button>
+                                </span>
                             </label>
                             <motion.button
                                 className="mt-2 w-full rounded-lg bg-olive px-4 py-3 font-semibold text-slate-900 transition hover:bg-sage focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-olive disabled:cursor-not-allowed disabled:opacity-60"

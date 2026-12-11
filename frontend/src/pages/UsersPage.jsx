@@ -1,6 +1,11 @@
 import { useEffect, useState } from "react";
 import AppNavigation from "../components/AppNavigation.jsx";
 import FormDialog from "../components/FormDialog.jsx";
+import {
+    RetryButton,
+    SkeletonBlock,
+    SkeletonStatus,
+} from "../components/LoadingSkeleton.jsx";
 import MascotNote from "../components/MascotNote.jsx";
 import PageLayout, {
     cardClassName,
@@ -15,7 +20,10 @@ import { api } from "../api.js";
 export default function UsersPage() {
     const { user } = useSession();
     const [users, setUsers] = useState([]);
+    const [usersLoaded, setUsersLoaded] = useState(false);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState("");
+    const [retryKey, setRetryKey] = useState(0);
     const [saving, setSaving] = useState(false);
     const [createDialogOpen, setCreateDialogOpen] = useState(false);
     const [error, setError] = useState("");
@@ -28,13 +36,18 @@ export default function UsersPage() {
 
     useEffect(() => {
         let active = true;
+        setLoading(true);
+        setLoadError("");
 
         api.users(user.finca_id)
             .then(({ data }) => {
-                if (active) setUsers(data);
+                if (active) {
+                    setUsers(data);
+                    setUsersLoaded(true);
+                }
             })
             .catch((requestError) => {
-                if (active) setError(requestError.message);
+                if (active) setLoadError(requestError.message);
             })
             .finally(() => {
                 if (active) setLoading(false);
@@ -43,7 +56,7 @@ export default function UsersPage() {
         return () => {
             active = false;
         };
-    }, [user.finca_id]);
+    }, [retryKey, user.finca_id]);
 
     function updateField(event) {
         const { name, value } = event.target;
@@ -57,7 +70,9 @@ export default function UsersPage() {
         const passwordLength = [...form.password].length;
         const passwordBytes = new TextEncoder().encode(form.password).length;
         if (passwordLength < 12 || passwordBytes > 72) {
-            setError("La contraseña debe tener al menos 12 caracteres y no superar 72 bytes.");
+            setError(
+                "La contraseña debe tener al menos 12 caracteres y no superar 72 bytes.",
+            );
             return;
         }
         setSaving(true);
@@ -89,7 +104,7 @@ export default function UsersPage() {
             );
             setUsers((current) =>
                 current.map((item) =>
-                    item.usuario_id === targetUser.usuario_id
+                    String(item.usuario_id) === String(targetUser.usuario_id)
                         ? { ...item, activo: active }
                         : item,
                 ),
@@ -142,6 +157,21 @@ export default function UsersPage() {
                         {error}
                     </p>
                 )}
+                {loadError && (
+                    <div
+                        role="alert"
+                        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+                    >
+                        <span>
+                            No se pudieron cargar los usuarios: {loadError}
+                        </span>
+                        <RetryButton
+                            onClick={() =>
+                                setRetryKey((current) => current + 1)
+                            }
+                        />
+                    </div>
+                )}
                 {success && (
                     <p
                         role="status"
@@ -169,9 +199,16 @@ export default function UsersPage() {
 
                 <FormDialog
                     open={createDialogOpen}
+                    hasUnsavedChanges={
+                        Boolean(form.nombre || form.email || form.password) &&
+                        !saving
+                    }
                     onClose={() => {
                         if (!saving) {
-                            setForm((current) => ({ ...current, password: "" }));
+                            setForm((current) => ({
+                                ...current,
+                                password: "",
+                            }));
                             setCreateDialogOpen(false);
                         }
                     }}
@@ -182,86 +219,107 @@ export default function UsersPage() {
                         className="grid gap-4 sm:grid-cols-2"
                         onSubmit={handleSubmit}
                     >
-                    {error && (
-                        <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 sm:col-span-2">
-                            No se pudo crear el usuario: {error}
-                        </p>
-                    )}
-                    <label className={fieldLabelClassName}>
-                        Nombre
-                        <input
-                            className={inputClassName}
-                            name="nombre"
-                            autoComplete="name"
-                            value={form.nombre}
-                            onChange={updateField}
-                            maxLength="100"
-                            required
-                        />
-                    </label>
-                    <label className={fieldLabelClassName}>
-                        Correo
-                        <input
-                            className={inputClassName}
-                            name="email"
-                            type="email"
-                            autoComplete="email"
-                            value={form.email}
-                            onChange={updateField}
-                            maxLength="254"
-                            required
-                        />
-                    </label>
-                    <label className={`${fieldLabelClassName} sm:col-span-2`}>
-                        Contraseña temporal
-                        <input
-                            className={inputClassName}
-                            name="password"
-                            type="password"
-                            autoComplete="new-password"
-                            value={form.password}
-                            onChange={updateField}
-                            minLength="12"
-                            maxLength="72"
-                            required
-                        />
-                        <span className="font-normal text-slate-500">
-                            Mínimo 12 caracteres y máximo 72 bytes.
-                        </span>
-                    </label>
-                    <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-4 sm:col-span-2 sm:flex-row sm:justify-end">
-                        <button
-                            className={secondaryButtonClassName}
-                            type="button"
-                            onClick={() => {
-                                setForm((current) => ({ ...current, password: "" }));
-                                setCreateDialogOpen(false);
-                            }}
-                            disabled={saving}
+                        {error && (
+                            <p
+                                role="alert"
+                                className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 sm:col-span-2"
+                            >
+                                No se pudo crear el usuario: {error}
+                            </p>
+                        )}
+                        <label className={fieldLabelClassName}>
+                            Nombre
+                            <input
+                                className={inputClassName}
+                                name="nombre"
+                                autoComplete="name"
+                                value={form.nombre}
+                                onChange={updateField}
+                                maxLength="100"
+                                required
+                            />
+                        </label>
+                        <label className={fieldLabelClassName}>
+                            Correo
+                            <input
+                                className={inputClassName}
+                                name="email"
+                                type="email"
+                                autoComplete="email"
+                                value={form.email}
+                                onChange={updateField}
+                                maxLength="254"
+                                required
+                            />
+                        </label>
+                        <label
+                            className={`${fieldLabelClassName} sm:col-span-2`}
                         >
-                            Cancelar
-                        </button>
-                        <button
-                            className={primaryButtonClassName}
-                            type="submit"
-                            disabled={saving}
-                        >
-                            {saving ? "Guardando..." : "Crear trabajador"}
-                        </button>
-                    </div>
+                            Contraseña temporal
+                            <input
+                                className={inputClassName}
+                                name="password"
+                                type="password"
+                                autoComplete="new-password"
+                                value={form.password}
+                                onChange={updateField}
+                                minLength="12"
+                                maxLength="72"
+                                required
+                            />
+                            <span className="font-normal text-slate-500">
+                                Mínimo 12 caracteres y máximo 72 bytes.
+                            </span>
+                        </label>
+                        <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-4 sm:col-span-2 sm:flex-row sm:justify-end">
+                            <button
+                                className={secondaryButtonClassName}
+                                type="button"
+                                data-dialog-close
+                                onClick={() => {
+                                    setForm((current) => ({
+                                        ...current,
+                                        password: "",
+                                    }));
+                                    setCreateDialogOpen(false);
+                                }}
+                                disabled={saving}
+                            >
+                                Cancelar
+                            </button>
+                            <button
+                                className={primaryButtonClassName}
+                                type="submit"
+                                disabled={saving}
+                            >
+                                {saving ? "Guardando..." : "Crear trabajador"}
+                            </button>
+                        </div>
                     </form>
                 </FormDialog>
 
                 {loading && (
-                    <p
-                        role="status"
-                        className={`${cardClassName} p-5 text-sm text-slate-600`}
+                    <SkeletonStatus
+                        label="Cargando tarjetas de usuarios"
+                        className="grid gap-3 sm:grid-cols-2"
                     >
-                        Cargando usuarios...
-                    </p>
+                        {[0, 1, 2, 3].map((item) => (
+                            <article
+                                key={item}
+                                className={`${cardClassName} flex items-center justify-between gap-4 p-4 sm:p-5`}
+                            >
+                                <div className="min-w-0 flex-1">
+                                    <SkeletonBlock className="h-5 w-36" />
+                                    <SkeletonBlock className="mt-2 h-4 w-48" />
+                                    <SkeletonBlock className="mt-3 h-6 w-20" />
+                                </div>
+                                <SkeletonBlock className="h-11 w-32 shrink-0" />
+                            </article>
+                        ))}
+                    </SkeletonStatus>
                 )}
 
-                {!loading && !error && (
+                {!loading && (users.length > 0 || usersLoaded) && (
                     <section className="space-y-4">
                         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                             <div>
@@ -276,9 +334,7 @@ export default function UsersPage() {
                             <MascotNote message="Puedes desactivar una cuenta sin borrar su historial de trabajo." />
                         </div>
                         {users.length === 0 ? (
-                            <div
-                                className={`${cardClassName} p-8 text-center`}
-                            >
+                            <div className={`${cardClassName} p-8 text-center`}>
                                 <p className="font-semibold text-slate-900">
                                     No hay usuarios registrados.
                                 </p>
@@ -303,6 +359,9 @@ export default function UsersPage() {
                                                     ? "Trabajador"
                                                     : item.rol}
                                             </p>
+                                            <p className="mt-1 break-all text-sm text-slate-600">
+                                                {item.email}
+                                            </p>
                                             <span
                                                 className={`mt-2 inline-flex rounded-full px-3 py-1 text-xs font-bold ${
                                                     item.activo
@@ -317,7 +376,9 @@ export default function UsersPage() {
                                         </div>
                                         {item.rol === "TRABAJADOR" && (
                                             <button
-                                                className={secondaryButtonClassName}
+                                                className={
+                                                    secondaryButtonClassName
+                                                }
                                                 type="button"
                                                 onClick={() =>
                                                     toggleActive(item)

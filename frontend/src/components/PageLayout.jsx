@@ -1,4 +1,3 @@
-import { Children } from "react";
 import { motion } from "motion/react";
 
 const pageEntryTransition = {
@@ -44,7 +43,7 @@ export default function PageLayout({
                     }`}
                 >
                     <div className="min-w-0 max-w-3xl">
-                        <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#566545]">
+                        <p className="text-xs font-bold uppercase tracking-[0.16em] text-olive-dark">
                             {eyebrow}
                         </p>
                         <h1 className="mt-2 wrap-break-word text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
@@ -56,22 +55,14 @@ export default function PageLayout({
                     </div>
                     {aside && <div className="shrink-0">{aside}</div>}
                 </header>
-                <div className="space-y-6">
-                    {Children.toArray(children).map((child, index) => (
-                        <motion.div
-                            key={child.key ?? index}
-                            initial={{ opacity: 0, y: 14 }}
-                            whileInView={{ opacity: 1, y: 0 }}
-                            viewport={{ once: true, amount: 0.1 }}
-                            transition={{
-                                ...pageEntryTransition,
-                                delay: Math.min(index * 0.05, 0.15),
-                            }}
-                        >
-                            {child}
-                        </motion.div>
-                    ))}
-                </div>
+                <motion.div
+                    className="space-y-6"
+                    initial={{ opacity: 0, y: 14 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={pageEntryTransition}
+                >
+                    {children}
+                </motion.div>
             </div>
         </main>
     );

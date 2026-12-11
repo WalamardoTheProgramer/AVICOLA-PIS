@@ -11,9 +11,19 @@ import {
 import { motion } from "motion/react";
 import { Link } from "react-router-dom";
 import AppNavigation from "../components/AppNavigation.jsx";
+import {
+    AdminAlertsPanel,
+    WorkerHomePanel,
+} from "../components/DashboardRolePanels.jsx";
+import {
+    RetryButton,
+    SkeletonBlock,
+    SkeletonStatus,
+} from "../components/LoadingSkeleton.jsx";
 import MascotGreeting from "../components/MascotGreeting.jsx";
 import { useSession } from "../context/SessionContext.jsx";
 import { api } from "../api.js";
+import { localDateValue } from "../utils/localDateValue.js";
 
 const numberFormatter = new Intl.NumberFormat("es-CO");
 const compactNumberFormatter = new Intl.NumberFormat("es-CO", {
@@ -24,6 +34,7 @@ const dateFormatter = new Intl.DateTimeFormat("es-CO", {
     day: "numeric",
     month: "short",
     year: "numeric",
+    timeZone: "UTC",
 });
 const revealItem = {
     hidden: { opacity: 0, y: 12 },
@@ -42,7 +53,7 @@ const staggerItems = {
 
 function formatDate(value) {
     if (!value) return "Sin registros";
-    return dateFormatter.format(new Date(`${value}T00:00:00`));
+    return dateFormatter.format(new Date(`${value}T00:00:00Z`));
 }
 
 function StatCard({ label, value, detail, marker }) {
@@ -55,7 +66,7 @@ function StatCard({ label, value, detail, marker }) {
         >
             <div className="flex items-start justify-between gap-3">
                 <p className="text-sm font-semibold text-slate-500">{label}</p>
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-cream text-xs font-bold tracking-wide text-[#566545]">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-cream text-xs font-bold tracking-wide text-olive-dark">
                     {marker}
                 </span>
             </div>
@@ -73,31 +84,127 @@ export default function DashboardPage() {
     const [lots, setLots] = useState([]);
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(true);
+    const [retryKey, setRetryKey] = useState(0);
+    const [rolePanelLoading, setRolePanelLoading] = useState(true);
+    const [rolePanelError, setRolePanelError] = useState("");
+    const [pendingDailyLots, setPendingDailyLots] = useState([]);
+    const [assignedPlans, setAssignedPlans] = useState([]);
+    const [productionAlerts, setProductionAlerts] = useState([]);
 
     useEffect(() => {
+        const controller = new AbortController();
         let active = true;
+        setLoading(true);
+        setError("");
 
         async function loadDashboard() {
             try {
-                const fincaResult = await api.finca();
-                const lotsResult = await api.lots(fincaResult.data.finca_id);
+                const [fincaResult, lotsResult] = await Promise.all([
+                    api.finca({ signal: controller.signal }),
+                    api.lots(user.finca_id, { signal: controller.signal }),
+                ]);
 
                 if (!active) return;
 
                 setFinca(fincaResult.data);
                 setLots(lotsResult.data);
             } catch (requestError) {
-                if (active) setError(requestError.message);
+                if (active && requestError.name !== "AbortError") {
+                    setError(requestError.message);
+                }
             } finally {
-                if (active) setLoading(false);
+                if (active && !controller.signal.aborted) setLoading(false);
             }
         }
 
         loadDashboard();
         return () => {
             active = false;
+            controller.abort();
         };
-    }, []);
+    }, [retryKey, user.finca_id]);
+
+    useEffect(() => {
+        if (loading || error) return undefined;
+
+        const controller = new AbortController();
+        let active = true;
+        const activeLots = lots.filter((lot) => lot.estado === "ACTIVO");
+        const todayValue = localDateValue();
+        setRolePanelLoading(true);
+        setRolePanelError("");
+
+        async function loadRolePanels() {
+            try {
+                if (user.rol === "TRABAJADOR") {
+                    const [planResult, ...recordResults] = await Promise.all([
+                        api.actionPlans(user.finca_id, {
+                            signal: controller.signal,
+                        }),
+                        ...activeLots.map((lot) =>
+                            api.dailyRecords(
+                                user.finca_id,
+                                Number(lot.lote_id),
+                                { signal: controller.signal },
+                            ),
+                        ),
+                    ]);
+                    if (!active) return;
+                    setAssignedPlans(
+                        planResult.data.filter(
+                            (plan) =>
+                                String(plan.responsable_usuario_id) ===
+                                    String(user.usuario_id) &&
+                                !["COMPLETADO", "CANCELADO"].includes(
+                                    plan.estado,
+                                ),
+                        ),
+                    );
+                    setPendingDailyLots(
+                        activeLots.filter(
+                            (_lot, index) =>
+                                !recordResults[index].data.some(
+                                    (record) => record.fecha === todayValue,
+                                ),
+                        ),
+                    );
+                } else {
+                    const results = await Promise.all(
+                        activeLots.map((lot) =>
+                            api.deviations(
+                                user.finca_id,
+                                Number(lot.lote_id),
+                                { signal: controller.signal },
+                            ),
+                        ),
+                    );
+                    if (!active) return;
+                    setProductionAlerts(
+                        results.flatMap((result, index) =>
+                            result.data.desviaciones.map((alert) => ({
+                                ...alert,
+                                lote_id: activeLots[index].lote_id,
+                            })),
+                        ),
+                    );
+                }
+            } catch (requestError) {
+                if (active && requestError.name !== "AbortError") {
+                    setRolePanelError(requestError.message);
+                }
+            } finally {
+                if (active && !controller.signal.aborted) {
+                    setRolePanelLoading(false);
+                }
+            }
+        }
+
+        loadRolePanels();
+        return () => {
+            active = false;
+            controller.abort();
+        };
+    }, [error, loading, lots, user.finca_id, user.rol, user.usuario_id]);
 
     const activeLots = lots.filter((lot) => lot.estado === "ACTIVO");
     const closedLots = lots.filter((lot) => lot.estado === "CERRADO");
@@ -142,16 +249,26 @@ export default function DashboardPage() {
                                     {displayDate} · Panel de seguimiento
                                 </p>
                                 <h1 className="wrap-break-word text-3xl font-bold tracking-tight sm:text-4xl">
-                                    Resumen de tu finca
+                                    {user.rol === "TRABAJADOR"
+                                        ? "Tu jornada de hoy"
+                                        : "Resumen de tu finca"}
                                 </h1>
                                 <p className="mt-3 max-w-xl text-sm leading-6 text-white/75 sm:text-base">
-                                    Revisa el estado de tus lotes y mantén al día
-                                    los registros de producción.
+                                    {user.rol === "TRABAJADOR"
+                                        ? "Consulta tus cargas pendientes y las tareas asignadas."
+                                        : "Revisa las alertas de producción y el estado de tus lotes."}
                                 </p>
                                 <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                                    <span className="font-semibold text-white">
-                                        {finca?.nombre ?? "Cargando finca..."}
-                                    </span>
+                                    {loading ? (
+                                        <span
+                                            aria-hidden="true"
+                                            className="inline-block h-5 w-36 animate-pulse rounded bg-white/20"
+                                        />
+                                    ) : (
+                                        <span className="font-semibold text-white">
+                                            {finca?.nombre}
+                                        </span>
+                                    )}
                                     {finca?.zona_region && (
                                         <>
                                             <span className="hidden text-white/40 sm:inline">
@@ -171,21 +288,67 @@ export default function DashboardPage() {
                     {error && (
                         <div
                             role="alert"
-                            className="rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm font-medium text-red-800"
+                            className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm font-medium text-red-800"
                         >
-                            No se pudo cargar el resumen de la finca: {error}
+                            <span>
+                                No se pudo cargar el resumen de la finca:{" "}
+                                {error}
+                            </span>
+                            <RetryButton
+                                onClick={() =>
+                                    setRetryKey((current) => current + 1)
+                                }
+                            />
                         </div>
                     )}
 
                     {loading ? (
-                        <p
-                            role="status"
-                            className="rounded-2xl border border-slate-200 bg-white px-5 py-6 text-sm text-slate-600"
+                        <SkeletonStatus
+                            label="Cargando resumen de la finca"
+                            className="space-y-5"
                         >
-                            Cargando datos de la finca...
-                        </p>
+                            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                                {[0, 1, 2].map((item) => (
+                                    <article
+                                        key={item}
+                                        className="rounded-2xl border border-slate-200 bg-white p-5"
+                                    >
+                                        <SkeletonBlock className="h-4 w-28" />
+                                        <SkeletonBlock className="mt-5 h-9 w-24" />
+                                        <SkeletonBlock className="mt-2 h-4 w-40" />
+                                    </article>
+                                ))}
+                            </div>
+                            <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+                                <SkeletonBlock className="h-6 w-44" />
+                                <SkeletonBlock className="mt-5 h-64 w-full" />
+                            </section>
+                            <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+                                <SkeletonBlock className="h-6 w-36" />
+                                <div className="mt-5 space-y-4">
+                                    {[0, 1, 2].map((item) => (
+                                        <SkeletonBlock
+                                            key={item}
+                                            className="h-12 w-full"
+                                        />
+                                    ))}
+                                </div>
+                            </section>
+                        </SkeletonStatus>
+                    ) : error ? null : user.rol === "TRABAJADOR" ? (
+                        <WorkerHomePanel
+                            pendingLots={pendingDailyLots}
+                            assignedPlans={assignedPlans}
+                            loading={rolePanelLoading}
+                            error={rolePanelError}
+                        />
                     ) : (
                         <>
+                            <AdminAlertsPanel
+                                alerts={productionAlerts}
+                                loading={rolePanelLoading}
+                                error={rolePanelError}
+                            />
                             <motion.section
                                 aria-label="Resumen de la finca"
                                 variants={staggerItems}
@@ -196,19 +359,25 @@ export default function DashboardPage() {
                             >
                                 <StatCard
                                     label="Lotes activos"
-                                    value={numberFormatter.format(activeLots.length)}
+                                    value={numberFormatter.format(
+                                        activeLots.length,
+                                    )}
                                     detail="En operación actualmente"
                                     marker="LOTES"
                                 />
                                 <StatCard
                                     label="Población actual"
-                                    value={numberFormatter.format(currentPopulation)}
+                                    value={numberFormatter.format(
+                                        currentPopulation,
+                                    )}
                                     detail="Aves en lotes activos"
                                     marker="AVES"
                                 />
                                 <StatCard
                                     label="Lotes cerrados"
-                                    value={numberFormatter.format(closedLots.length)}
+                                    value={numberFormatter.format(
+                                        closedLots.length,
+                                    )}
                                     detail="Historial de producción"
                                     marker="HIST."
                                 />
@@ -224,7 +393,10 @@ export default function DashboardPage() {
                                 <motion.article
                                     variants={revealItem}
                                     whileHover={{ y: -2 }}
-                                    transition={{ duration: 0.18, ease: "easeOut" }}
+                                    transition={{
+                                        duration: 0.18,
+                                        ease: "easeOut",
+                                    }}
                                     className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm shadow-slate-900/3 sm:p-6"
                                 >
                                     <div className="flex flex-wrap items-start justify-between gap-3">
@@ -233,7 +405,8 @@ export default function DashboardPage() {
                                                 Población por lote
                                             </h2>
                                             <p className="mt-1 text-sm text-slate-500">
-                                                Aves registradas en cada lote activo
+                                                Aves registradas en cada lote
+                                                activo
                                             </p>
                                         </div>
                                         <span className="rounded-full bg-cream px-3 py-1 text-xs font-semibold text-slate-700">
@@ -243,7 +416,10 @@ export default function DashboardPage() {
 
                                     {chartData.length > 0 ? (
                                         <div className="mt-5 h-64 min-w-0">
-                                            <ResponsiveContainer width="100%" height="100%">
+                                            <ResponsiveContainer
+                                                width="100%"
+                                                height="100%"
+                                            >
                                                 <BarChart
                                                     data={chartData}
                                                     margin={{
@@ -274,7 +450,9 @@ export default function DashboardPage() {
                                                             fill: "#64748b",
                                                             fontSize: 12,
                                                         }}
-                                                        tickFormatter={(value) =>
+                                                        tickFormatter={(
+                                                            value,
+                                                        ) =>
                                                             compactNumberFormatter.format(
                                                                 Number(value),
                                                             )
@@ -292,7 +470,8 @@ export default function DashboardPage() {
                                                         ]}
                                                         contentStyle={{
                                                             border: "1px solid #e2e8f0",
-                                                            borderRadius: "12px",
+                                                            borderRadius:
+                                                                "12px",
                                                             boxShadow:
                                                                 "0 8px 24px rgba(15, 23, 42, 0.08)",
                                                         }}
@@ -313,12 +492,12 @@ export default function DashboardPage() {
                                                     Aún no hay lotes activos
                                                 </p>
                                                 <p className="mt-1 text-sm text-slate-500">
-                                                    Crea o activa un lote para ver su
-                                                    población aquí.
+                                                    Crea o activa un lote para
+                                                    ver su población aquí.
                                                 </p>
                                                 <Link
                                                     to="/lotes"
-                                                    className="mt-4 inline-flex rounded-lg px-3 py-2 text-sm font-bold text-[#566545] underline underline-offset-4 hover:text-slate-900"
+                                                    className="mt-4 inline-flex rounded-lg px-3 py-2 text-sm font-bold text-olive-dark underline underline-offset-4 hover:text-slate-900"
                                                 >
                                                     Ir a lotes
                                                 </Link>
@@ -326,7 +505,6 @@ export default function DashboardPage() {
                                         </div>
                                     )}
                                 </motion.article>
-
                             </motion.section>
 
                             <motion.section
@@ -345,13 +523,13 @@ export default function DashboardPage() {
                                             Lotes recientes
                                         </h2>
                                         <p className="mt-1 text-sm text-slate-500">
-                                            Consulta el estado y la población de tus
-                                            últimos lotes.
+                                            Consulta el estado y la población de
+                                            tus últimos lotes.
                                         </p>
                                     </div>
                                     <Link
                                         to="/lotes"
-                                        className="rounded-lg px-3 py-2 text-sm font-bold text-[#566545] transition hover:bg-cream hover:text-slate-900"
+                                        className="rounded-lg px-3 py-2 text-sm font-bold text-olive-dark transition hover:bg-cream hover:text-slate-900"
                                     >
                                         Ver todos
                                     </Link>
@@ -368,7 +546,7 @@ export default function DashboardPage() {
                                         </p>
                                         <Link
                                             to="/lotes"
-                                            className="mt-4 inline-flex rounded-xl bg-[#566545] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#455237]"
+                                            className="mt-4 inline-flex rounded-xl bg-olive-dark px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#455237]"
                                         >
                                             Crear lote
                                         </Link>
@@ -381,7 +559,7 @@ export default function DashboardPage() {
                                                 key={`${lot.finca_id}-${lot.lote_id}`}
                                             >
                                                 <div className="flex min-w-0 items-center gap-3">
-                                                    <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-cream text-xs font-bold text-[#566545]">
+                                                    <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-cream text-xs font-bold text-olive-dark">
                                                         #{lot.lote_id}
                                                     </span>
                                                     <div className="min-w-0">
@@ -395,20 +573,26 @@ export default function DashboardPage() {
                                                         </p>
                                                         <p className="mt-1 text-xs text-slate-500">
                                                             Ingreso{" "}
-                                                            {formatDate(lot.fecha_ingreso)}
+                                                            {formatDate(
+                                                                lot.fecha_ingreso,
+                                                            )}
                                                         </p>
                                                     </div>
                                                 </div>
                                                 <div className="flex items-center justify-between gap-4 sm:justify-end">
                                                     <span className="text-sm font-semibold text-slate-700">
                                                         {numberFormatter.format(
-                                                            Number(lot.poblacion_actual ?? 0),
+                                                            Number(
+                                                                lot.poblacion_actual ??
+                                                                    0,
+                                                            ),
                                                         )}{" "}
                                                         aves
                                                     </span>
                                                     <span
                                                         className={`rounded-full px-3 py-1 text-xs font-bold ${
-                                                            lot.estado === "ACTIVO"
+                                                            lot.estado ===
+                                                            "ACTIVO"
                                                                 ? "bg-emerald-50 text-emerald-800"
                                                                 : "bg-slate-100 text-slate-600"
                                                         }`}
@@ -417,13 +601,15 @@ export default function DashboardPage() {
                                                             ? "Activo"
                                                             : "Cerrado"}
                                                     </span>
-                                                    {lot.estado === "ACTIVO" && (
+                                                    {lot.estado ===
+                                                        "ACTIVO" && (
                                                         <Link
-                                                            to="/registro-diario"
-                                                            state={{
-                                                                lotId: lot.lote_id,
+                                                            to={{
+                                                                pathname:
+                                                                    "/registro-diario",
+                                                                search: `?lote=${encodeURIComponent(lot.lote_id)}`,
                                                             }}
-                                                            className="text-sm font-bold text-[#566545] underline underline-offset-4 hover:text-slate-900"
+                                                            className="text-sm font-bold text-olive-dark underline underline-offset-4 hover:text-slate-900"
                                                         >
                                                             Registrar
                                                         </Link>

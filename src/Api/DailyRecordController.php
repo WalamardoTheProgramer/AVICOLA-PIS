@@ -119,17 +119,169 @@ final class DailyRecordController
 
         $records = $this->connection->fetchAllAssociative(
             'SELECT registro_id, fecha, edad_lote_dias, mortalidad_dia, descarte_dia,
+                    causa_baja_principal, lote_alimento_id,
                     alimento_servido_kg, agua_consumida_lt, huevos_totales,
                     huevos_rotos_sucios, estado_cama, manejo_cortinas,
                     signos_observados, nota_galponero
              FROM registros_diarios
-             WHERE finca_id = :finca_id AND lote_id = :lote_id
+             WHERE finca_id = :finca_id AND lote_id = :lote_id AND anulado = FALSE
              ORDER BY fecha DESC
              LIMIT 30',
             ['finca_id' => $fincaId, 'lote_id' => $loteId],
         );
+        $records = array_map(
+            static fn (array $record): array => [
+                ...$record,
+                'registro_id' => (string) $record['registro_id'],
+            ],
+            $records,
+        );
 
         JsonResponse::send(['data' => $records]);
+    }
+
+    public function update(int $fincaId, int $loteId, string $recordId, array $data): never
+    {
+        try {
+            $record = $this->validate($data);
+        } catch (InvalidArgumentException $exception) {
+            JsonResponse::send(['error' => $exception->getMessage()], 422);
+        }
+
+        if (
+            $record['lote_alimento_id'] !== null
+            && $this->connection->fetchOne(
+                'SELECT 1 FROM lotes_alimento WHERE lote_alimento_id = :lote_alimento_id',
+                ['lote_alimento_id' => $record['lote_alimento_id']],
+            ) === false
+        ) {
+            JsonResponse::send(['error' => 'El lote de alimento no existe en el catalogo.'], 422);
+        }
+
+        try {
+            $this->connection->beginTransaction();
+            $lot = $this->connection->fetchAssociative(
+                'SELECT poblacion_inicial FROM lotes_aves
+                 WHERE finca_id = :finca_id AND lote_id = :lote_id
+                 FOR UPDATE',
+                ['finca_id' => $fincaId, 'lote_id' => $loteId],
+            );
+            $existing = $this->connection->fetchAssociative(
+                'SELECT registro_id FROM registros_diarios
+                 WHERE finca_id = :finca_id AND lote_id = :lote_id
+                   AND registro_id = :registro_id AND anulado = FALSE
+                 FOR UPDATE',
+                [
+                    'finca_id' => $fincaId,
+                    'lote_id' => $loteId,
+                    'registro_id' => $recordId,
+                ],
+            );
+            if ($lot === false || $existing === false) {
+                $this->connection->rollBack();
+                JsonResponse::send(['error' => 'No se encontro el registro diario.'], 404);
+            }
+
+            $this->connection->update(
+                'registros_diarios',
+                $record,
+                [
+                    'finca_id' => $fincaId,
+                    'lote_id' => $loteId,
+                    'registro_id' => $recordId,
+                ],
+            );
+            $losses = (int) $this->connection->fetchOne(
+                'SELECT COALESCE(SUM(COALESCE(mortalidad_dia, 0) + COALESCE(descarte_dia, 0)), 0)
+                 FROM registros_diarios
+                 WHERE finca_id = :finca_id AND lote_id = :lote_id AND anulado = FALSE',
+                ['finca_id' => $fincaId, 'lote_id' => $loteId],
+            );
+            if ($losses > (int) $lot['poblacion_inicial']) {
+                $this->connection->rollBack();
+                JsonResponse::send([
+                    'error' => 'La correccion dejaria las bajas acumuladas por encima de la poblacion inicial.',
+                ], 422);
+            }
+            $this->connection->executeStatement(
+                'UPDATE lotes_aves
+                 SET poblacion_actual = poblacion_inicial - :losses
+                 WHERE finca_id = :finca_id AND lote_id = :lote_id',
+                ['losses' => $losses, 'finca_id' => $fincaId, 'lote_id' => $loteId],
+            );
+            $this->connection->commit();
+            JsonResponse::send(['message' => 'Registro diario actualizado correctamente.']);
+        } catch (UniqueConstraintViolationException) {
+            if ($this->connection->isTransactionActive()) {
+                $this->connection->rollBack();
+            }
+            JsonResponse::send(['error' => 'Ya existe un registro para ese lote y fecha.'], 409);
+        } catch (Throwable $exception) {
+            if ($this->connection->isTransactionActive()) {
+                $this->connection->rollBack();
+            }
+            error_log((string) $exception);
+            JsonResponse::send(['error' => 'No fue posible actualizar el registro diario.'], 500);
+        }
+    }
+
+    public function cancel(int $fincaId, int $loteId, string $recordId): never
+    {
+        try {
+            $this->connection->beginTransaction();
+            $lot = $this->connection->fetchAssociative(
+                'SELECT poblacion_inicial FROM lotes_aves
+                 WHERE finca_id = :finca_id AND lote_id = :lote_id
+                 FOR UPDATE',
+                ['finca_id' => $fincaId, 'lote_id' => $loteId],
+            );
+            $existing = $this->connection->fetchOne(
+                'SELECT 1 FROM registros_diarios
+                 WHERE finca_id = :finca_id AND lote_id = :lote_id
+                   AND registro_id = :registro_id AND anulado = FALSE
+                 FOR UPDATE',
+                [
+                    'finca_id' => $fincaId,
+                    'lote_id' => $loteId,
+                    'registro_id' => $recordId,
+                ],
+            );
+            if ($lot === false || $existing === false) {
+                $this->connection->rollBack();
+                JsonResponse::send(['error' => 'No se encontro el registro diario.'], 404);
+            }
+
+            $this->connection->executeStatement(
+                'UPDATE registros_diarios SET anulado = TRUE
+                 WHERE finca_id = :finca_id AND lote_id = :lote_id
+                   AND registro_id = :registro_id',
+                [
+                    'finca_id' => $fincaId,
+                    'lote_id' => $loteId,
+                    'registro_id' => $recordId,
+                ],
+            );
+            $losses = (int) $this->connection->fetchOne(
+                'SELECT COALESCE(SUM(COALESCE(mortalidad_dia, 0) + COALESCE(descarte_dia, 0)), 0)
+                 FROM registros_diarios
+                 WHERE finca_id = :finca_id AND lote_id = :lote_id AND anulado = FALSE',
+                ['finca_id' => $fincaId, 'lote_id' => $loteId],
+            );
+            $this->connection->executeStatement(
+                'UPDATE lotes_aves
+                 SET poblacion_actual = poblacion_inicial - :losses
+                 WHERE finca_id = :finca_id AND lote_id = :lote_id',
+                ['losses' => $losses, 'finca_id' => $fincaId, 'lote_id' => $loteId],
+            );
+            $this->connection->commit();
+            JsonResponse::send(['message' => 'Registro diario anulado correctamente.']);
+        } catch (Throwable $exception) {
+            if ($this->connection->isTransactionActive()) {
+                $this->connection->rollBack();
+            }
+            error_log((string) $exception);
+            JsonResponse::send(['error' => 'No fue posible anular el registro diario.'], 500);
+        }
     }
 
     private function validate(array $data): array

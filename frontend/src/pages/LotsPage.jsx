@@ -1,7 +1,12 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import AppNavigation from "../components/AppNavigation.jsx";
 import FormDialog from "../components/FormDialog.jsx";
+import LotList from "../components/LotList.jsx";
+import {
+    RetryButton,
+    SkeletonBlock,
+    SkeletonStatus,
+} from "../components/LoadingSkeleton.jsx";
 import MascotNote from "../components/MascotNote.jsx";
 import PageLayout, {
     cardClassName,
@@ -13,17 +18,21 @@ import PageLayout, {
 import { useSession } from "../context/SessionContext.jsx";
 import { api } from "../api.js";
 import { localDateValue } from "../utils/localDateValue.js";
+import { useToast } from "../context/ToastContext.jsx";
 
 export default function LotsPage() {
     const { user } = useSession();
+    const { showToast } = useToast();
     const [lots, setLots] = useState([]);
     const [houses, setHouses] = useState([]);
     const [geneticLines, setGeneticLines] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [error, setError] = useState("");
-    const [success, setSuccess] = useState("");
+    const [pageError, setPageError] = useState("");
+    const [retryKey, setRetryKey] = useState(0);
+    const [formError, setFormError] = useState("");
     const [saving, setSaving] = useState(false);
     const [createDialogOpen, setCreateDialogOpen] = useState(false);
+    const [createFormDirty, setCreateFormDirty] = useState(false);
     const [lotToClose, setLotToClose] = useState(null);
     const [closingLotId, setClosingLotId] = useState(null);
     const [form, setForm] = useState({
@@ -36,14 +45,13 @@ export default function LotsPage() {
 
     useEffect(() => {
         let active = true;
+        setLoading(true);
+        setPageError("");
 
         const requests = [
             api.lots(user.finca_id),
             ...(user.rol === "ADMINISTRADOR"
-                ? [
-                      api.galpones(user.finca_id),
-                      api.geneticLines(user.finca_id),
-                  ]
+                ? [api.galpones(user.finca_id), api.geneticLines(user.finca_id)]
                 : []),
         ];
 
@@ -55,7 +63,7 @@ export default function LotsPage() {
                 setGeneticLines(lineResult?.data ?? []);
             })
             .catch((requestError) => {
-                if (active) setError(requestError.message);
+                if (active) setPageError(requestError.message);
             })
             .finally(() => {
                 if (active) setLoading(false);
@@ -64,17 +72,21 @@ export default function LotsPage() {
         return () => {
             active = false;
         };
-    }, [user.finca_id]);
+    }, [retryKey, user.finca_id, user.rol]);
+
+    function updateCreateForm(field, value) {
+        setForm((current) => ({ ...current, [field]: value }));
+        setCreateFormDirty(true);
+    }
 
     async function handleCreateLot(event) {
         event.preventDefault();
-        setError("");
-        setSuccess("");
+        setFormError("");
         setSaving(true);
         try {
             const { data } = await api.createLot(user.finca_id, {
                 galpon_id: Number(form.galpon_id),
-                linea_id: Number(form.linea_id),
+                linea_id: form.linea_id,
                 fecha_ingreso: form.fecha_ingreso,
                 edad_ingreso_dias: Number(form.edad_ingreso_dias),
                 poblacion_inicial: Number(form.poblacion_inicial),
@@ -87,18 +99,18 @@ export default function LotsPage() {
                 edad_ingreso_dias: "0",
                 poblacion_inicial: "",
             });
-            setSuccess("El lote se creó correctamente.");
+            setCreateFormDirty(false);
+            showToast("El lote se creó correctamente.");
             setCreateDialogOpen(false);
         } catch (requestError) {
-            setError(requestError.message);
+            setFormError(requestError.message);
         } finally {
             setSaving(false);
         }
     }
 
     async function handleCloseLot(lotId) {
-        setError("");
-        setSuccess("");
+        setFormError("");
         setClosingLotId(lotId);
         try {
             await api.closeLot(user.finca_id, lotId);
@@ -109,10 +121,10 @@ export default function LotsPage() {
                         : lot,
                 ),
             );
-            setSuccess(`El lote ${lotId} se cerró correctamente.`);
+            showToast(`El lote ${lotId} se cerró correctamente.`);
             setLotToClose(null);
         } catch (requestError) {
-            setError(requestError.message);
+            setFormError(requestError.message);
         } finally {
             setClosingLotId(null);
         }
@@ -136,80 +148,114 @@ export default function LotsPage() {
                     <MascotNote message="Cada lote tiene su propio seguimiento." />
                 }
             >
-                <section
-                    aria-label="Resumen de lotes"
-                    className="grid gap-4 sm:grid-cols-3"
-                >
-                    {[
-                        {
-                            label: "Lotes activos",
-                            value: activeLots.length,
-                            detail: "En operación",
-                        },
-                        {
-                            label: "Aves actuales",
-                            value: new Intl.NumberFormat("es-CO").format(
-                                currentPopulation,
-                            ),
-                            detail: "En lotes activos",
-                        },
-                        {
-                            label: "Lotes cerrados",
-                            value: closedLots.length,
-                            detail: "En el historial",
-                        },
-                    ].map((stat) => (
-                        <article
-                            key={stat.label}
-                            className={`${cardClassName} p-5`}
+                {loading ? (
+                    <SkeletonStatus
+                        label="Cargando resumen de lotes"
+                        className="grid gap-4 sm:grid-cols-3"
+                    >
+                        {[0, 1, 2].map((item) => (
+                            <article
+                                key={item}
+                                className={`${cardClassName} p-5`}
+                            >
+                                <SkeletonBlock className="h-4 w-28" />
+                                <SkeletonBlock className="mt-4 h-9 w-20" />
+                                <SkeletonBlock className="mt-2 h-4 w-32" />
+                            </article>
+                        ))}
+                    </SkeletonStatus>
+                ) : (
+                    !pageError && (
+                        <section
+                            aria-label="Resumen de lotes"
+                            className="grid gap-4 sm:grid-cols-3"
                         >
-                            <p className="text-sm font-semibold text-slate-500">
-                                {stat.label}
-                            </p>
-                            <p className="mt-2 text-3xl font-bold tracking-tight text-slate-900">
-                                {stat.value}
-                            </p>
-                            <p className="mt-1 text-sm text-slate-500">
-                                {stat.detail}
-                            </p>
-                        </article>
-                    ))}
-                </section>
-
-                {error && !createDialogOpen && !lotToClose && (
-                    <p
-                        role="alert"
-                        className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
-                    >
-                        {error}
-                    </p>
+                            {[
+                                {
+                                    label: "Lotes activos",
+                                    value: activeLots.length,
+                                    detail: "En operación",
+                                },
+                                {
+                                    label: "Aves actuales",
+                                    value: new Intl.NumberFormat(
+                                        "es-CO",
+                                    ).format(currentPopulation),
+                                    detail: "En lotes activos",
+                                },
+                                {
+                                    label: "Lotes cerrados",
+                                    value: closedLots.length,
+                                    detail: "En el historial",
+                                },
+                            ].map((stat) => (
+                                <article
+                                    key={stat.label}
+                                    className={`${cardClassName} p-5`}
+                                >
+                                    <p className="text-sm font-semibold text-slate-500">
+                                        {stat.label}
+                                    </p>
+                                    <p className="mt-2 text-3xl font-bold tracking-tight text-slate-900">
+                                        {stat.value}
+                                    </p>
+                                    <p className="mt-1 text-sm text-slate-500">
+                                        {stat.detail}
+                                    </p>
+                                </article>
+                            ))}
+                        </section>
+                    )
                 )}
-                {success && (
-                    <p
-                        role="status"
-                        className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
+
+                {pageError && (
+                    <div
+                        role="alert"
+                        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
                     >
-                        {success}
-                    </p>
+                        <span>
+                            No se pudieron cargar los lotes: {pageError}
+                        </span>
+                        <RetryButton
+                            onClick={() =>
+                                setRetryKey((current) => current + 1)
+                            }
+                        />
+                    </div>
                 )}
                 {loading && (
-                    <p
-                        role="status"
-                        className={`${cardClassName} p-5 text-sm text-slate-600`}
+                    <SkeletonStatus
+                        label="Cargando tarjetas de lotes"
+                        className="grid gap-4 lg:grid-cols-2"
                     >
-                        Cargando lotes...
-                    </p>
+                        {[0, 1, 2, 3].map((item) => (
+                            <article
+                                key={item}
+                                className={`${cardClassName} p-5 sm:p-6`}
+                            >
+                                <SkeletonBlock className="h-4 w-24" />
+                                <SkeletonBlock className="mt-2 h-6 w-40" />
+                                <div className="mt-5 grid grid-cols-2 gap-4 border-t border-slate-100 pt-4">
+                                    <SkeletonBlock className="h-12 w-full" />
+                                    <SkeletonBlock className="h-12 w-full" />
+                                    <SkeletonBlock className="h-12 w-full" />
+                                    <SkeletonBlock className="h-12 w-full" />
+                                </div>
+                            </article>
+                        ))}
+                    </SkeletonStatus>
                 )}
 
-                {user.rol === "ADMINISTRADOR" && !loading && (
+                {user.rol === "ADMINISTRADOR" && !loading && !pageError && (
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <p className="text-sm text-slate-600">
-                            Consulta los lotes y su población actual. La creación está disponible para administradores.
+                            Consulta los lotes y su población actual. La
+                            creación está disponible para administradores.
                         </p>
                         <button
                             type="button"
                             onClick={() => {
-                                setError("");
+                                setFormError("");
                                 setCreateDialogOpen(true);
                             }}
                             className={primaryButtonClassName}
@@ -226,19 +272,23 @@ export default function LotsPage() {
 
                 <FormDialog
                     open={createDialogOpen}
+                    hasUnsavedChanges={createFormDirty && !saving}
                     onClose={() => {
-                        if (!saving) setCreateDialogOpen(false);
+                        if (!saving) {
+                            setFormError("");
+                            setCreateDialogOpen(false);
+                        }
                     }}
                     title="Crear lote"
                     description="Completa los datos de ingreso para iniciar su seguimiento productivo."
                 >
-                    <form
-                        className="grid gap-5"
-                        onSubmit={handleCreateLot}
-                    >
-                        {error && (
-                            <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-                                No se pudo crear el lote: {error}
+                    <form className="grid gap-5" onSubmit={handleCreateLot}>
+                        {formError && (
+                            <p
+                                role="alert"
+                                className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+                            >
+                                No se pudo crear el lote: {formError}
                             </p>
                         )}
                         <div className="grid gap-4 sm:grid-cols-2">
@@ -249,13 +299,15 @@ export default function LotsPage() {
                                     required
                                     value={form.galpon_id}
                                     onChange={(event) =>
-                                        setForm({
-                                            ...form,
-                                            galpon_id: event.target.value,
-                                        })
+                                        updateCreateForm(
+                                            "galpon_id",
+                                            event.target.value,
+                                        )
                                     }
                                 >
-                                    <option value="">Selecciona un galpón</option>
+                                    <option value="">
+                                        Selecciona un galpón
+                                    </option>
                                     {houses.map((house) => (
                                         <option
                                             key={house.galpon_id}
@@ -274,13 +326,15 @@ export default function LotsPage() {
                                     required
                                     value={form.linea_id}
                                     onChange={(event) =>
-                                        setForm({
-                                            ...form,
-                                            linea_id: event.target.value,
-                                        })
+                                        updateCreateForm(
+                                            "linea_id",
+                                            event.target.value,
+                                        )
                                     }
                                 >
-                                    <option value="">Selecciona una línea</option>
+                                    <option value="">
+                                        Selecciona una línea
+                                    </option>
                                     {geneticLines.map((line) => (
                                         <option
                                             key={line.linea_id}
@@ -300,10 +354,10 @@ export default function LotsPage() {
                                     required
                                     value={form.fecha_ingreso}
                                     onChange={(event) =>
-                                        setForm({
-                                            ...form,
-                                            fecha_ingreso: event.target.value,
-                                        })
+                                        updateCreateForm(
+                                            "fecha_ingreso",
+                                            event.target.value,
+                                        )
                                     }
                                 />
                             </label>
@@ -317,10 +371,10 @@ export default function LotsPage() {
                                     required
                                     value={form.edad_ingreso_dias}
                                     onChange={(event) =>
-                                        setForm({
-                                            ...form,
-                                            edad_ingreso_dias: event.target.value,
-                                        })
+                                        updateCreateForm(
+                                            "edad_ingreso_dias",
+                                            event.target.value,
+                                        )
                                     }
                                 />
                             </label>
@@ -334,10 +388,10 @@ export default function LotsPage() {
                                     required
                                     value={form.poblacion_inicial}
                                     onChange={(event) =>
-                                        setForm({
-                                            ...form,
-                                            poblacion_inicial: event.target.value,
-                                        })
+                                        updateCreateForm(
+                                            "poblacion_inicial",
+                                            event.target.value,
+                                        )
                                     }
                                 />
                             </label>
@@ -352,15 +406,23 @@ export default function LotsPage() {
                             <button
                                 className={secondaryButtonClassName}
                                 type="button"
+                                data-dialog-close
                                 disabled={saving}
-                                onClick={() => setCreateDialogOpen(false)}
+                                onClick={() => {
+                                    setFormError("");
+                                    setCreateDialogOpen(false);
+                                }}
                             >
                                 Cancelar
                             </button>
                             <button
                                 className={primaryButtonClassName}
                                 type="submit"
-                                disabled={saving || !houses.length || !geneticLines.length}
+                                disabled={
+                                    saving ||
+                                    !houses.length ||
+                                    !geneticLines.length
+                                }
                             >
                                 {saving ? "Guardando..." : "Guardar lote"}
                             </button>
@@ -368,7 +430,7 @@ export default function LotsPage() {
                     </form>
                 </FormDialog>
 
-                {!loading && !error && lots.length === 0 && (
+                {!loading && !pageError && lots.length === 0 && (
                     <div className={`${cardClassName} p-8 text-center`}>
                         <h2 className="text-lg font-bold text-slate-900">
                             Aún no hay lotes registrados
@@ -382,142 +444,23 @@ export default function LotsPage() {
                 )}
 
                 {!loading && lots.length > 0 && (
-                    <section aria-labelledby="lots-heading">
-                        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-                            <div>
-                                <h2
-                                    id="lots-heading"
-                                    className="text-xl font-bold text-slate-900"
-                                >
-                                    Todos los lotes
-                                </h2>
-                                <p className="mt-1 text-sm text-slate-600">
-                                    {lots.length}{" "}
-                                    {lots.length === 1
-                                        ? "lote registrado"
-                                        : "lotes registrados"}
-                                </p>
-                            </div>
-                        </div>
-                        <ul className="grid gap-4 lg:grid-cols-2">
-                            {lots.map((lot) => (
-                                <li
-                                    className={`${cardClassName} p-5 sm:p-6`}
-                                    key={`${lot.finca_id}-${lot.lote_id}`}
-                                >
-                                    <div className="flex items-start justify-between gap-3">
-                                        <div>
-                                            <p className="text-xs font-bold uppercase tracking-wide text-[#566545]">
-                                                Lote {lot.lote_id}
-                                            </p>
-                                            <h3 className="mt-1 text-lg font-bold text-slate-900">
-                                                Galpón {lot.galpon_id}
-                                            </h3>
-                                        </div>
-                                        <span
-                                            className={`rounded-full px-3 py-1 text-xs font-bold ${
-                                                lot.estado === "ACTIVO"
-                                                    ? "bg-emerald-50 text-emerald-900"
-                                                    : "bg-slate-100 text-slate-700"
-                                            }`}
-                                        >
-                                            {lot.estado === "ACTIVO"
-                                                ? "Activo"
-                                                : "Cerrado"}
-                                        </span>
-                                    </div>
-                                    <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-slate-100 pt-4">
-                                        <div>
-                                            <dt className="text-xs font-medium text-slate-500">
-                                                Población actual
-                                            </dt>
-                                            <dd className="mt-1 font-semibold text-slate-900">
-                                                {new Intl.NumberFormat(
-                                                    "es-CO",
-                                                ).format(
-                                                    Number(
-                                                        lot.poblacion_actual ??
-                                                            0,
-                                                    ),
-                                                )}{" "}
-                                                aves
-                                            </dd>
-                                        </div>
-                                        <div>
-                                            <dt className="text-xs font-medium text-slate-500">
-                                                Ingreso
-                                            </dt>
-                                            <dd className="mt-1 font-semibold text-slate-900">
-                                                {lot.fecha_ingreso}
-                                            </dd>
-                                        </div>
-                                        <div>
-                                            <dt className="text-xs font-medium text-slate-500">
-                                                Población inicial
-                                            </dt>
-                                            <dd className="mt-1 font-semibold text-slate-900">
-                                                {new Intl.NumberFormat(
-                                                    "es-CO",
-                                                ).format(
-                                                    Number(
-                                                        lot.poblacion_inicial ??
-                                                            0,
-                                                    ),
-                                                )}{" "}
-                                                aves
-                                            </dd>
-                                        </div>
-                                        <div>
-                                            <dt className="text-xs font-medium text-slate-500">
-                                                Edad al ingreso
-                                            </dt>
-                                            <dd className="mt-1 font-semibold text-slate-900">
-                                                {lot.edad_ingreso_dias} días
-                                            </dd>
-                                        </div>
-                                    </dl>
-                                    {lot.estado === "ACTIVO" && (
-                                        <div className="mt-5 flex flex-wrap gap-3 border-t border-slate-100 pt-4">
-                                            <Link
-                                                className={primaryButtonClassName}
-                                                to="/registro-diario"
-                                                state={{
-                                                    lotId: lot.lote_id,
-                                                }}
-                                            >
-                                                Registrar actividad
-                                            </Link>
-                                            {user.rol === "ADMINISTRADOR" && (
-                                                <button
-                                                    className={
-                                                        secondaryButtonClassName
-                                                    }
-                                                    type="button"
-                                                    disabled={
-                                                        closingLotId ===
-                                                        lot.lote_id
-                                                    }
-                                                    onClick={() => {
-                                                        setError("");
-                                                        setLotToClose(lot);
-                                                    }}
-                                                >
-                                                    {closingLotId === lot.lote_id
-                                                        ? "Cerrando..."
-                                                        : "Cerrar lote"}
-                                                </button>
-                                            )}
-                                        </div>
-                                    )}
-                                </li>
-                            ))}
-                        </ul>
-                    </section>
+                    <LotList
+                        lots={lots}
+                        role={user.rol}
+                        closingLotId={closingLotId}
+                        onCloseLot={(lot) => {
+                            setFormError("");
+                            setLotToClose(lot);
+                        }}
+                    />
                 )}
                 <FormDialog
                     open={Boolean(lotToClose)}
                     onClose={() => {
-                        if (closingLotId === null) setLotToClose(null);
+                        if (closingLotId === null) {
+                            setFormError("");
+                            setLotToClose(null);
+                        }
                     }}
                     title="Cerrar lote"
                     description={
@@ -526,16 +469,22 @@ export default function LotsPage() {
                             : ""
                     }
                 >
-                    {error && (
-                        <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-                            No se pudo cerrar el lote: {error}
+                    {formError && (
+                        <p
+                            role="alert"
+                            className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+                        >
+                            No se pudo cerrar el lote: {formError}
                         </p>
                     )}
                     <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
                         <button
                             type="button"
                             className={secondaryButtonClassName}
-                            onClick={() => setLotToClose(null)}
+                            onClick={() => {
+                                setFormError("");
+                                setLotToClose(null);
+                            }}
                             disabled={closingLotId !== null}
                         >
                             Cancelar
@@ -543,10 +492,14 @@ export default function LotsPage() {
                         <button
                             type="button"
                             className="inline-flex min-h-11 items-center justify-center rounded-xl bg-red-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
-                            onClick={() => lotToClose && handleCloseLot(lotToClose.lote_id)}
+                            onClick={() =>
+                                lotToClose && handleCloseLot(lotToClose.lote_id)
+                            }
                             disabled={closingLotId !== null}
                         >
-                            {closingLotId !== null ? "Cerrando..." : "Confirmar cierre"}
+                            {closingLotId !== null
+                                ? "Cerrando..."
+                                : "Confirmar cierre"}
                         </button>
                     </div>
                 </FormDialog>

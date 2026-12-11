@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
 export default function AssistantChatWidget() {
     const [open, setOpen] = useState(false);
@@ -7,6 +7,7 @@ export default function AssistantChatWidget() {
     const [messages, setMessages] = useState([]);
     const [notice, setNotice] = useState("");
     const [listening, setListening] = useState(false);
+    const shouldReduceMotion = useReducedMotion();
     const inputRef = useRef(null);
     const conversationRef = useRef(null);
     const toggleRef = useRef(null);
@@ -30,17 +31,27 @@ export default function AssistantChatWidget() {
         }
     }, [messages, open]);
 
-    function closePanel() {
+    const closePanel = useCallback(() => {
         if (listening) setNotice("Dictado detenido.");
         recognitionRef.current?.stop();
         setListening(false);
         setOpen(false);
         window.requestAnimationFrame(() => toggleRef.current?.focus());
-    }
+    }, [listening]);
 
-    function handlePanelKeyDown(event) {
-        if (event.key === "Escape") closePanel();
-    }
+    useEffect(() => {
+        if (!open) return undefined;
+
+        function handleKeyDown(event) {
+            if (event.key === "Escape" && !event.defaultPrevented) {
+                event.preventDefault();
+                closePanel();
+            }
+        }
+
+        window.addEventListener("keydown", handleKeyDown);
+        return () => window.removeEventListener("keydown", handleKeyDown);
+    }, [closePanel, open]);
 
     function startVoiceInput() {
         const SpeechRecognition =
@@ -117,12 +128,23 @@ export default function AssistantChatWidget() {
                         role="dialog"
                         aria-modal="false"
                         aria-labelledby="assistant-chat-title"
-                        onKeyDown={handlePanelKeyDown}
-                        initial={{ opacity: 0, y: 12, scale: 0.98 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: 8, scale: 0.98 }}
+                        initial={
+                            shouldReduceMotion
+                                ? { opacity: 0 }
+                                : { opacity: 0, y: 12, scale: 0.98 }
+                        }
+                        animate={
+                            shouldReduceMotion
+                                ? { opacity: 1 }
+                                : { opacity: 1, y: 0, scale: 1 }
+                        }
+                        exit={
+                            shouldReduceMotion
+                                ? { opacity: 0 }
+                                : { opacity: 0, y: 8, scale: 0.98 }
+                        }
                         transition={{
-                            duration: 0.22,
+                            duration: shouldReduceMotion ? 0.01 : 0.22,
                             ease: [0.22, 1, 0.36, 1],
                         }}
                         style={{ transformOrigin: "bottom right" }}
@@ -331,9 +353,12 @@ export default function AssistantChatWidget() {
                 }
                 aria-expanded={open}
                 aria-controls={open ? "assistant-chat-panel" : undefined}
-                whileHover={{ scale: 1.04 }}
-                whileTap={{ scale: 0.94 }}
-                transition={{ duration: 0.16, ease: "easeOut" }}
+                whileHover={shouldReduceMotion ? undefined : { scale: 1.04 }}
+                whileTap={shouldReduceMotion ? undefined : { scale: 0.94 }}
+                transition={{
+                    duration: shouldReduceMotion ? 0 : 0.16,
+                    ease: "easeOut",
+                }}
                 className="ml-auto grid size-14 place-items-center rounded-full bg-slate-900 text-white shadow-lg shadow-slate-900/20 transition hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-olive focus-visible:ring-offset-2"
             >
                 {open ? (

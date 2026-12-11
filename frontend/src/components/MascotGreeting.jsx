@@ -16,12 +16,23 @@ export default function MascotGreeting({ name }) {
                     className="absolute -right-1 -top-2 size-8 rounded-full bg-white shadow-sm"
                 />
                 <motion.p
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
+                    initial={
+                        shouldReduceMotion
+                            ? { opacity: 0 }
+                            : { opacity: 0, y: 6 }
+                    }
+                    animate={
+                        shouldReduceMotion
+                            ? { opacity: 1 }
+                            : { opacity: 1, y: 0 }
+                    }
                     transition={{
-                        duration: 0.32,
-                        delay: 0.12,
-                        ease: [0.22, 1, 0.36, 1],
+                        opacity: { duration: shouldReduceMotion ? 0.01 : 0.32 },
+                        y: {
+                            duration: shouldReduceMotion ? 0 : 0.32,
+                            delay: 0.12,
+                            ease: [0.22, 1, 0.36, 1],
+                        },
                     }}
                     className="relative wrap-break-word rounded-3xl bg-white px-5 py-3 text-center text-sm font-semibold leading-5 text-slate-900 shadow-sm"
                 >

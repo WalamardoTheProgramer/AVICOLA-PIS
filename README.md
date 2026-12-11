@@ -61,6 +61,18 @@ docker compose up -d
 
 Para ver los registros: `docker compose logs -f api frontend roach1`. Para detener los servicios sin borrar datos: `docker compose down`. **No uses `docker compose down -v`** si quieres conservar la base de datos.
 
+Si el cluster ya estaba creado antes de esta version, aplica una vez la migracion del identificador de lineas y el codigo unico de galpon:
+
+```powershell
+docker compose exec roach1 cockroach sql --insecure --host=roach1:26257 --database=avicola_db --file=/workspace/database/migrations/003_admin_catalog_management.sql
+```
+
+Aplica tambien la migracion de anulacion logica para registros diarios, pesajes y eventos:
+
+```powershell
+docker compose exec roach1 cockroach sql --insecure --host=roach1:26257 --database=avicola_db --file=/workspace/database/migrations/004_operational_record_cancellations.sql
+```
+
 La otra persona puede trabajar el diseño en `frontend/src/`; Vite recarga sus cambios automáticamente. Debe conservar `frontend/package-lock.json` actualizado cuando cambie dependencias. Para pasar los cambios, puede crear una rama o un Pull Request en GitHub. Las credenciales y secretos locales no se comparten: cada persona crea sus propios usuarios de finca.
 
 Este Compose levanta la base, la API y el frontend. La integracion real con Gemini sigue pendiente.
@@ -82,17 +94,23 @@ El frontend React vive en `frontend/`. Instala Node.js y npm, instala dependenci
 
 ```text
 cd frontend
-npm install
+npm ci
 npm run build
 ```
 
 La compilacion se guarda en `public/app/`. El servidor Apache usa `public/.htaccess` para enviar las rutas de React a `public/index.php`; con el servidor PHP integrado, el mismo router sirve el frontend compilado. La ruta inicial `/` redirige a `/app/`.
 
+El `Dockerfile` de despliegue ejecuta `npm ci` y `npm run build` en una etapa Node separada, y copia el bundle resultante a `public/app/` dentro de la imagen PHP. Asi, una imagen construida con `docker build` contiene la aplicacion lista para servir; no depende de un bundle generado manualmente en el equipo de desarrollo.
+
+Las fechas de calendario se envian como `YYYY-MM-DD` sin convertirlas a timestamps; el frontend y las sesiones de CockroachDB/PHP usan UTC para calcular y mostrar el dia de forma consistente. El registro diario conserva un borrador local por usuario, finca y lote, y recuerda el ultimo lote seleccionado en ese dispositivo.
+
 Para desarrollo, deja la API PHP en `http://127.0.0.1:8000` y en otra terminal ejecuta `npm run dev` dentro de `frontend/`. Abre `http://localhost:5173/app/`; Vite hace proxy de `/api` al servidor PHP. En produccion, sirve el frontend y la API bajo el mismo origen para conservar la sesion por cookie.
 
 Ejecuta `composer test` con el clúster CockroachDB activo para probar los flujos principales de la API. La suite crea una base de datos temporal aislada a partir de `database/schema.sql`, carga usuarios de prueba y la elimina al finalizar; no modifica `avicola_db`.
 
-El frontend implementa inicio de sesion, dashboard de resumen, gestion de lotes, una seccion de Registros con vistas para registro diario, pesajes y eventos sanitarios, indicadores y alertas consolidados, planes de accion y gestion de trabajadores para administradores. Las paginas operativas priorizan la consulta de datos; los formularios de captura y cambios de estado se abren en dialogos accesibles. La creacion y cierre de lotes requiere rol administrador; los lotes nuevos se vinculan a un galpon activo y una linea genetica existentes. El registro diario actualiza la poblacion del lote. El administrador puede crear planes vinculados a un lote, asignarlos a usuarios activos de la misma finca y fijar prioridad y fecha limite; el responsable o un administrador puede actualizar su estado. La integracion real con Gemini sigue pendiente. El asistente es una demostracion local: permite probar transcripcion de voz, pero sus mensajes permanecen en la pantalla y no se envian ni guardan.
+El frontend implementa inicio de sesion, dashboard de resumen, gestion de lotes, una seccion de Registros con vistas para registro diario, pesajes y eventos sanitarios, indicadores y alertas consolidados, planes de accion, gestion de trabajadores y administracion de galpones y catalogos. Las paginas operativas priorizan la consulta de datos; los formularios de captura y cambios de estado se abren en dialogos accesibles. La creacion y cierre de lotes requiere rol administrador; los lotes nuevos se vinculan a un galpon activo y una linea genetica existentes. El registro diario actualiza la poblacion del lote. El administrador puede crear planes vinculados a un lote, asignarlos a usuarios activos de la misma finca y fijar prioridad y fecha limite; el responsable o un administrador puede actualizar su estado. La integracion real con Gemini sigue pendiente. El asistente es una demostracion local: permite probar transcripcion de voz, pero sus mensajes permanecen en la pantalla y no se envian ni guardan.
+
+El inicio muestra cargas pendientes y planes asignados a trabajadores, y alertas productivas al administrador. Las vistas de lote aceptan `?lote={lote_id}` para conservar y compartir la seleccion. Los registros operativos se pueden corregir o anular; la anulacion es logica, se excluye de consultas e indicadores y, para registros diarios, recalcula la poblacion.
 
 El favicon de la aplicacion esta en `frontend/public/favicon.ico`. La marca del login usa `frontend/src/assets/images/mascota.png`; conserva `FFL.txt` junto a la fuente Satoshi como referencia de su licencia.
 
@@ -100,7 +118,7 @@ El favicon de la aplicacion esta en `frontend/public/favicon.ico`. La marca del 
 
 Cada usuario pertenece a una sola finca. El correo es unico globalmente y las contrasenas se almacenan con `password_hash`.
 
-- `ADMINISTRADOR`: puede consultar la finca, gestionar las cuentas de trabajadores y usar los endpoints operativos disponibles.
+- `ADMINISTRADOR`: puede consultar y gestionar los galpones de su finca, las cuentas de trabajadores y usar los endpoints operativos disponibles. Tambien puede crear, editar y eliminar lineas geneticas y lotes de alimento; estos dos catalogos son globales y los cambios afectan a todas las fincas.
 - `TRABAJADOR`: puede consultar la finca y registrar datos operativos; no puede gestionar usuarios.
 
 El primer administrador se crea desde la consola, no mediante un endpoint publico. Define `ADMIN_INITIAL_PASSWORD` en el entorno con una contrasena de al menos 12 caracteres y no mas de 72 bytes, y ejecuta:
@@ -145,11 +163,17 @@ await fetch('/api/auth/login', {
 - `GET /api/fincas`: devuelve unicamente la finca de la sesion.
 - `GET /api/fincas/{finca_id}/lotes`: lista los lotes de la finca propia.
 - `GET /api/fincas/{finca_id}/galpones` y `/lineas-geneticas`: catalogos para crear lotes.
+- `GET /api/fincas/{finca_id}/galpones/gestion`: administrador; lista todos los galpones de la finca, incluidos los inactivos.
+- `POST /api/fincas/{finca_id}/galpones` y `PATCH /api/fincas/{finca_id}/galpones/{galpon_id}`: administrador; crea o actualiza galpones locales. No se puede reducir la capacidad por debajo de la poblacion ni desactivar un galpon con lotes activos.
+- `POST`, `PATCH` y `DELETE /api/fincas/{finca_id}/lineas-geneticas[/{linea_id}]`: administrador; administra el catalogo global de lineas. La eliminacion se bloquea si la linea se usa en curvas o lotes.
+- `POST`, `PATCH` y `DELETE /api/fincas/{finca_id}/lotes-alimento[/{lote_alimento_id}]`: administrador; administra el catalogo global de alimento. La eliminacion se bloquea si el lote se usa en registros diarios.
 - `POST /api/fincas/{finca_id}/lotes`: administrador; crea un lote en un galpon activo.
 - `PATCH /api/fincas/{finca_id}/lotes/{lote_id}`: administrador; cierra el lote con `{"estado":"CERRADO"}`.
 - `GET /api/fincas/{finca_id}/lotes/{lote_id}/indicadores` y `/desviaciones`: consulta de indicadores y comparacion con curvas estandar.
 - `GET` y `POST /api/fincas/{finca_id}/lotes/{lote_id}/pesajes`: consulta y registro de pesajes semanales.
+- `PATCH` y `DELETE /api/fincas/{finca_id}/lotes/{lote_id}/pesajes/{pesaje_id}`: corrige o anula un pesaje. La anulacion es logica y el registro deja de aparecer en consultas e indicadores.
 - `GET` y `POST /api/fincas/{finca_id}/lotes/{lote_id}/eventos-sanitarios`: consulta y registro de eventos operativos/sanitarios.
+- `PATCH` y `DELETE /api/fincas/{finca_id}/lotes/{lote_id}/eventos-sanitarios/{evento_id}`: corrige o anula un evento sanitario.
 - `GET /api/fincas/{finca_id}/planes-accion`: lista los planes de la finca y los usuarios activos que pueden ser responsables.
 - `POST /api/fincas/{finca_id}/planes-accion`: administrador; crea un plan con lote, titulo, descripcion, responsable, prioridad y fecha limite.
 - `PATCH /api/fincas/{finca_id}/planes-accion/{plan_id}`: el administrador o responsable actualiza el estado.
@@ -157,10 +181,11 @@ await fetch('/api/auth/login', {
 - `POST /api/fincas/{finca_id}/usuarios`: administrador; crea un trabajador. Requiere `nombre`, `email` y `password` de al menos 12 caracteres y no mas de 72 bytes.
 - `PATCH /api/fincas/{finca_id}/usuarios/{usuario_id}`: administrador; activa/desactiva un trabajador con `{"activo": false}`.
 - `GET` y `POST /api/fincas/{finca_id}/lotes/{lote_id}/registros-diarios`: consulta los ultimos 30 registros o crea uno y actualiza la poblacion en una transaccion.
+- `PATCH` y `DELETE /api/fincas/{finca_id}/lotes/{lote_id}/registros-diarios/{registro_id}`: corrige o anula un registro diario; recalcula la poblacion actual en una transaccion.
 
 La pantalla React "Ingresar datos" usa este endpoint para capturar mortalidad, descartes, alimento, agua, huevos, estado de cama, manejo de cortinas y notas del galponero.
 
-La creacion de lotes requiere `galpon_id`, `linea_id`, `fecha_ingreso`, `edad_ingreso_dias` y `poblacion_inicial`. El ID local se asigna secuencialmente dentro de la finca.
+La creacion de lotes requiere `galpon_id`, `linea_id`, `fecha_ingreso`, `edad_ingreso_dias` y `poblacion_inicial`. El ID local del lote y del galpon se asigna secuencialmente dentro de la finca. Los IDs de lineas geneticas se generan con `unique_rowid()` y se transmiten al frontend como cadenas para conservar su precision.
 
 El endpoint de registro diario requiere `fecha`, `edad_lote_dias` y `alimento_servido_kg`. Los demas campos aceptados corresponden a `registros_diarios`; los campos opcionales usan los valores por defecto del esquema.
 

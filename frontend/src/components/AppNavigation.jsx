@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { api } from "../api.js";
@@ -11,11 +11,7 @@ const navigationLinks = [
     { to: "/indicadores", label: "Indicadores y alertas" },
     { to: "/planes-accion", label: "Planes de acción" },
 ];
-const recordPaths = [
-    "/registro-diario",
-    "/pesajes",
-    "/eventos-sanitarios",
-];
+const recordPaths = ["/registro-diario", "/pesajes", "/eventos-sanitarios"];
 
 function getNavigationLinkClass(isActive) {
     return `rounded-xl px-3 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-olive ${
@@ -47,6 +43,17 @@ function NavigationItems({ user, onNavigate, pathname }) {
             ))}
             {user?.rol === "ADMINISTRADOR" && (
                 <NavLink
+                    to="/administracion"
+                    onClick={onNavigate}
+                    className={({ isActive }) =>
+                        getNavigationLinkClass(isActive)
+                    }
+                >
+                    Administración
+                </NavLink>
+            )}
+            {user?.rol === "ADMINISTRADOR" && (
+                <NavLink
                     to="/usuarios"
                     onClick={onNavigate}
                     className={({ isActive }) =>
@@ -67,6 +74,25 @@ export default function AppNavigation() {
     const shouldReduceMotion = useReducedMotion();
     const [error, setError] = useState("");
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+    const mobileMenuButtonRef = useRef(null);
+
+    useEffect(() => {
+        setMobileMenuOpen(false);
+    }, [pathname]);
+
+    useEffect(() => {
+        if (!mobileMenuOpen) return undefined;
+
+        function handleKeyDown(event) {
+            if (event.key === "Escape") {
+                setMobileMenuOpen(false);
+                mobileMenuButtonRef.current?.focus();
+            }
+        }
+
+        window.addEventListener("keydown", handleKeyDown);
+        return () => window.removeEventListener("keydown", handleKeyDown);
+    }, [mobileMenuOpen]);
 
     async function handleLogout() {
         setError("");
@@ -98,6 +124,7 @@ export default function AppNavigation() {
 
                     <div className="flex shrink-0 items-center gap-2 sm:gap-3">
                         <motion.button
+                            ref={mobileMenuButtonRef}
                             type="button"
                             aria-controls={
                                 mobileMenuOpen
@@ -141,7 +168,7 @@ export default function AppNavigation() {
                             </svg>
                             Menú
                         </motion.button>
-                        <span className="hidden size-9 place-items-center rounded-full bg-cream text-sm font-bold text-[#566545] sm:grid">
+                        <span className="hidden size-9 place-items-center rounded-full bg-cream text-sm font-bold text-olive-dark sm:grid">
                             {user?.nombre?.slice(0, 1).toUpperCase() ?? "U"}
                         </span>
                         <span className="hidden text-right sm:block">
@@ -170,7 +197,7 @@ export default function AppNavigation() {
                     {mobileMenuOpen && (
                         <motion.nav
                             id="primary-navigation"
-                            aria-label="Navegación principal"
+                            aria-label="Navegación principal móvil"
                             initial={{ opacity: 0, height: 0 }}
                             animate={{ opacity: 1, height: "auto" }}
                             exit={{ opacity: 0, height: 0 }}
@@ -189,7 +216,7 @@ export default function AppNavigation() {
                     )}
                 </AnimatePresence>
                 <nav
-                    aria-label="Navegación principal"
+                    aria-label="Navegación principal de escritorio"
                     className="hidden gap-1 pb-2 md:flex md:flex-wrap"
                 >
                     <NavigationItems user={user} pathname={pathname} />
