@@ -26,12 +26,23 @@ export default function PageLayout({
     title,
     description,
     aside,
+    compactTop = false,
     children,
 }) {
     return (
-        <main className="bg-cream/25 px-4 py-7 sm:px-6 sm:py-9 lg:px-8">
+        <main
+            className={`bg-cream/25 px-4 sm:px-6 lg:px-8 ${
+                compactTop
+                    ? "pt-4 pb-7 sm:pt-6 sm:pb-9"
+                    : "py-7 sm:py-9"
+            }`}
+        >
             <div className="mx-auto max-w-7xl">
-                <header className="mb-7 flex flex-col gap-5 border-b border-slate-200/80 pb-6 sm:flex-row sm:items-end sm:justify-between">
+                <header
+                    className={`flex flex-col gap-5 border-b border-slate-200/80 sm:flex-row sm:items-start sm:justify-between ${
+                        compactTop ? "mb-5 pb-5" : "mb-7 pb-6"
+                    }`}
+                >
                     <div className="min-w-0 max-w-3xl">
                         <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#566545]">
                             {eyebrow}

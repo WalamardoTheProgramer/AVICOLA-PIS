@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import AppNavigation from "../components/AppNavigation.jsx";
+import FormDialog from "../components/FormDialog.jsx";
 import MascotNote from "../components/MascotNote.jsx";
 import PageLayout, {
     cardClassName,
@@ -22,6 +23,8 @@ export default function LotsPage() {
     const [error, setError] = useState("");
     const [success, setSuccess] = useState("");
     const [saving, setSaving] = useState(false);
+    const [createDialogOpen, setCreateDialogOpen] = useState(false);
+    const [lotToClose, setLotToClose] = useState(null);
     const [closingLotId, setClosingLotId] = useState(null);
     const [form, setForm] = useState({
         galpon_id: "",
@@ -85,6 +88,7 @@ export default function LotsPage() {
                 poblacion_inicial: "",
             });
             setSuccess("El lote se creó correctamente.");
+            setCreateDialogOpen(false);
         } catch (requestError) {
             setError(requestError.message);
         } finally {
@@ -106,6 +110,7 @@ export default function LotsPage() {
                 ),
             );
             setSuccess(`El lote ${lotId} se cerró correctamente.`);
+            setLotToClose(null);
         } catch (requestError) {
             setError(requestError.message);
         } finally {
@@ -171,7 +176,7 @@ export default function LotsPage() {
                     ))}
                 </section>
 
-                {error && (
+                {error && !createDialogOpen && !lotToClose && (
                     <p
                         role="alert"
                         className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
@@ -197,22 +202,45 @@ export default function LotsPage() {
                 )}
 
                 {user.rol === "ADMINISTRADOR" && !loading && (
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <p className="text-sm text-slate-600">
+                            Consulta los lotes y su población actual. La creación está disponible para administradores.
+                        </p>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setError("");
+                                setCreateDialogOpen(true);
+                            }}
+                            className={primaryButtonClassName}
+                        >
+                            Crear lote
+                        </button>
+                    </div>
+                )}
+                {user.rol !== "ADMINISTRADOR" && !loading && (
+                    <p className="text-sm text-slate-600">
+                        Consulta los lotes y su población actual.
+                    </p>
+                )}
+
+                <FormDialog
+                    open={createDialogOpen}
+                    onClose={() => {
+                        if (!saving) setCreateDialogOpen(false);
+                    }}
+                    title="Crear lote"
+                    description="Completa los datos de ingreso para iniciar su seguimiento productivo."
+                >
                     <form
-                        className={`${cardClassName} grid gap-5 p-5 sm:p-6`}
+                        className="grid gap-5"
                         onSubmit={handleCreateLot}
                     >
-                        <div>
-                            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#566545]">
-                                Administración
+                        {error && (
+                            <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+                                No se pudo crear el lote: {error}
                             </p>
-                            <h2 className="mt-1 text-xl font-bold text-slate-900">
-                                Crear lote
-                            </h2>
-                            <p className="mt-1 text-sm text-slate-600">
-                                Completa los datos de ingreso para iniciar el
-                                seguimiento.
-                            </p>
-                        </div>
+                        )}
                         <div className="grid gap-4 sm:grid-cols-2">
                             <label className={fieldLabelClassName}>
                                 Galpón
@@ -285,6 +313,7 @@ export default function LotsPage() {
                                     className={inputClassName}
                                     type="number"
                                     min="0"
+                                    step="1"
                                     required
                                     value={form.edad_ingreso_dias}
                                     onChange={(event) =>
@@ -301,6 +330,7 @@ export default function LotsPage() {
                                     className={inputClassName}
                                     type="number"
                                     min="1"
+                                    step="1"
                                     required
                                     value={form.poblacion_inicial}
                                     onChange={(event) =>
@@ -318,19 +348,25 @@ export default function LotsPage() {
                                 genética registrados para crear lotes.
                             </p>
                         )}
-                        <button
-                            className={`${primaryButtonClassName} w-full sm:w-fit`}
-                            type="submit"
-                            disabled={
-                                saving ||
-                                !houses.length ||
-                                !geneticLines.length
-                            }
-                        >
-                            {saving ? "Guardando..." : "Crear lote"}
-                        </button>
+                        <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
+                            <button
+                                className={secondaryButtonClassName}
+                                type="button"
+                                disabled={saving}
+                                onClick={() => setCreateDialogOpen(false)}
+                            >
+                                Cancelar
+                            </button>
+                            <button
+                                className={primaryButtonClassName}
+                                type="submit"
+                                disabled={saving || !houses.length || !geneticLines.length}
+                            >
+                                {saving ? "Guardando..." : "Guardar lote"}
+                            </button>
+                        </div>
                     </form>
-                )}
+                </FormDialog>
 
                 {!loading && !error && lots.length === 0 && (
                     <div className={`${cardClassName} p-8 text-center`}>
@@ -339,7 +375,7 @@ export default function LotsPage() {
                         </h2>
                         <p className="mt-2 text-sm text-slate-600">
                             {user.rol === "ADMINISTRADOR"
-                                ? "Completa el formulario para crear el primer lote."
+                                ? "Usa «Crear lote» para iniciar el seguimiento productivo."
                                 : "Un administrador de la finca podrá crear el primer lote."}
                         </p>
                     </div>
@@ -461,11 +497,10 @@ export default function LotsPage() {
                                                         closingLotId ===
                                                         lot.lote_id
                                                     }
-                                                    onClick={() =>
-                                                        handleCloseLot(
-                                                            lot.lote_id,
-                                                        )
-                                                    }
+                                                    onClick={() => {
+                                                        setError("");
+                                                        setLotToClose(lot);
+                                                    }}
                                                 >
                                                     {closingLotId === lot.lote_id
                                                         ? "Cerrando..."
@@ -479,6 +514,42 @@ export default function LotsPage() {
                         </ul>
                     </section>
                 )}
+                <FormDialog
+                    open={Boolean(lotToClose)}
+                    onClose={() => {
+                        if (closingLotId === null) setLotToClose(null);
+                    }}
+                    title="Cerrar lote"
+                    description={
+                        lotToClose
+                            ? `¿Deseas cerrar el lote ${lotToClose.lote_id}? Podrás seguir consultando su historial, pero ya no aparecerá entre los lotes activos.`
+                            : ""
+                    }
+                >
+                    {error && (
+                        <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+                            No se pudo cerrar el lote: {error}
+                        </p>
+                    )}
+                    <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
+                        <button
+                            type="button"
+                            className={secondaryButtonClassName}
+                            onClick={() => setLotToClose(null)}
+                            disabled={closingLotId !== null}
+                        >
+                            Cancelar
+                        </button>
+                        <button
+                            type="button"
+                            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-red-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+                            onClick={() => lotToClose && handleCloseLot(lotToClose.lote_id)}
+                            disabled={closingLotId !== null}
+                        >
+                            {closingLotId !== null ? "Cerrando..." : "Confirmar cierre"}
+                        </button>
+                    </div>
+                </FormDialog>
             </PageLayout>
         </>
     );

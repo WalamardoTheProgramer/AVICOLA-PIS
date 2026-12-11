@@ -3,9 +3,6 @@ import {
     Bar,
     BarChart,
     CartesianGrid,
-    Legend,
-    Line,
-    LineChart,
     ResponsiveContainer,
     Tooltip,
     XAxis,
@@ -43,18 +40,6 @@ const staggerItems = {
     },
 };
 
-function formatMetric(value, unit, decimals = 0) {
-    if (value === null || value === undefined || !Number.isFinite(Number(value))) {
-        return "Sin dato";
-    }
-
-    const formatted = new Intl.NumberFormat("es-CO", {
-        maximumFractionDigits: decimals,
-    }).format(Number(value));
-
-    return unit ? `${formatted} ${unit}` : formatted;
-}
-
 function formatDate(value) {
     if (!value) return "Sin registros";
     return dateFormatter.format(new Date(`${value}T00:00:00`));
@@ -82,30 +67,12 @@ function StatCard({ label, value, detail, marker }) {
     );
 }
 
-function MetricCard({ label, value, detail }) {
-    return (
-        <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
-            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                {label}
-            </p>
-            <p className="mt-2 text-xl font-bold tracking-tight text-slate-900">
-                {value}
-            </p>
-            <p className="mt-1 text-xs text-slate-500">{detail}</p>
-        </div>
-    );
-}
-
 export default function DashboardPage() {
     const { user } = useSession();
     const [finca, setFinca] = useState(null);
     const [lots, setLots] = useState([]);
-    const [selectedLotId, setSelectedLotId] = useState("");
-    const [indicators, setIndicators] = useState(null);
     const [error, setError] = useState("");
-    const [indicatorError, setIndicatorError] = useState("");
     const [loading, setLoading] = useState(true);
-    const [indicatorLoading, setIndicatorLoading] = useState(false);
 
     useEffect(() => {
         let active = true;
@@ -119,12 +86,6 @@ export default function DashboardPage() {
 
                 setFinca(fincaResult.data);
                 setLots(lotsResult.data);
-                const firstActiveLot = lotsResult.data.find(
-                    (lot) => lot.estado === "ACTIVO",
-                );
-                setSelectedLotId(
-                    firstActiveLot ? String(firstActiveLot.lote_id) : "",
-                );
             } catch (requestError) {
                 if (active) setError(requestError.message);
             } finally {
@@ -138,35 +99,6 @@ export default function DashboardPage() {
         };
     }, []);
 
-    useEffect(() => {
-        if (!finca || !selectedLotId) {
-            setIndicators(null);
-            setIndicatorError("");
-            setIndicatorLoading(false);
-            return undefined;
-        }
-
-        let active = true;
-        setIndicators(null);
-        setIndicatorError("");
-        setIndicatorLoading(true);
-
-        api.indicators(finca.finca_id, Number(selectedLotId))
-            .then((result) => {
-                if (active) setIndicators(result.data);
-            })
-            .catch((requestError) => {
-                if (active) setIndicatorError(requestError.message);
-            })
-            .finally(() => {
-                if (active) setIndicatorLoading(false);
-            });
-
-        return () => {
-            active = false;
-        };
-    }, [finca, selectedLotId]);
-
     const activeLots = lots.filter((lot) => lot.estado === "ACTIVO");
     const closedLots = lots.filter((lot) => lot.estado === "CERRADO");
     const currentPopulation = activeLots.reduce(
@@ -176,18 +108,6 @@ export default function DashboardPage() {
     const chartData = activeLots.map((lot) => ({
         name: `Lote ${lot.lote_id}`,
         population: Number(lot.poblacion_actual ?? 0),
-    }));
-    const weightHistory = Array.isArray(indicators?.data?.historial_pesajes)
-        ? indicators.data.historial_pesajes
-        : [];
-    const weightChartData = weightHistory.map((record) => ({
-        ...record,
-        edad_lote_dias: Number(record.edad_lote_dias),
-        peso_promedio_g: Number(record.peso_promedio_g),
-        peso_esperado_g:
-            record.peso_esperado_g === null
-                ? null
-                : Number(record.peso_esperado_g),
     }));
     const recentLots = [...lots]
         .sort((a, b) => b.fecha_ingreso.localeCompare(a.fecha_ingreso))
@@ -199,11 +119,6 @@ export default function DashboardPage() {
         month: "long",
     }).format(new Date());
     const displayDate = today.charAt(0).toUpperCase() + today.slice(1);
-    const indicatorData = indicators?.data;
-    const mortality = indicatorData?.fecha_ultimo_registro
-        ? indicatorData.mortalidad_acumulada_pct
-        : null;
-
     return (
         <>
             <AppNavigation />
@@ -247,20 +162,6 @@ export default function DashboardPage() {
                                             </span>
                                         </>
                                     )}
-                                </div>
-                                <div className="mt-6 flex flex-wrap gap-3">
-                                    <Link
-                                        to="/registro-diario"
-                                        className="inline-flex min-h-11 items-center justify-center rounded-xl bg-olive px-4 py-2.5 text-sm font-semibold text-slate-900 transition hover:bg-sage focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
-                                    >
-                                        Registrar actividad
-                                    </Link>
-                                    <Link
-                                        to="/lotes"
-                                        className="inline-flex min-h-11 items-center justify-center rounded-xl border border-white/25 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                                    >
-                                        Gestionar lotes
-                                    </Link>
                                 </div>
                             </div>
                             <MascotGreeting name={firstName} />
@@ -318,13 +219,13 @@ export default function DashboardPage() {
                                 initial="hidden"
                                 whileInView="visible"
                                 viewport={{ once: true, amount: 0.12 }}
-                                className="grid gap-5 lg:grid-cols-5"
+                                className="grid gap-5"
                             >
                                 <motion.article
                                     variants={revealItem}
                                     whileHover={{ y: -2 }}
                                     transition={{ duration: 0.18, ease: "easeOut" }}
-                                    className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm shadow-slate-900/3 lg:col-span-3 sm:p-6"
+                                    className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm shadow-slate-900/3 sm:p-6"
                                 >
                                     <div className="flex flex-wrap items-start justify-between gap-3">
                                         <div>
@@ -426,255 +327,6 @@ export default function DashboardPage() {
                                     )}
                                 </motion.article>
 
-                                <motion.article
-                                    variants={revealItem}
-                                    whileHover={{ y: -2 }}
-                                    transition={{ duration: 0.18, ease: "easeOut" }}
-                                    className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm shadow-slate-900/3 lg:col-span-2 sm:p-6"
-                                >
-                                    <div className="flex flex-wrap items-start justify-between gap-3">
-                                        <div>
-                                            <h2 className="text-lg font-bold tracking-tight text-slate-900">
-                                                Indicadores recientes
-                                            </h2>
-                                            <p className="mt-1 text-sm text-slate-500">
-                                                Último dato disponible del lote
-                                            </p>
-                                        </div>
-                                        {activeLots.length > 0 && (
-                                            <label className="sr-only" htmlFor="dashboard-lot">
-                                                Seleccionar lote
-                                            </label>
-                                        )}
-                                        {activeLots.length > 0 && (
-                                            <select
-                                                id="dashboard-lot"
-                                                value={selectedLotId}
-                                                onChange={(event) =>
-                                                    setSelectedLotId(event.target.value)
-                                                }
-                                                className="max-w-36 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 outline-none transition focus:border-olive focus:ring-2 focus:ring-olive/20"
-                                            >
-                                                {activeLots.map((lot) => (
-                                                    <option
-                                                        key={lot.lote_id}
-                                                        value={lot.lote_id}
-                                                    >
-                                                        Lote {lot.lote_id}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        )}
-                                    </div>
-
-                                    {activeLots.length === 0 ? (
-                                        <div className="mt-5 grid min-h-64 place-items-center rounded-xl bg-slate-50 px-6 text-center">
-                                            <p className="text-sm leading-6 text-slate-600">
-                                                Los indicadores aparecerán cuando
-                                                haya un lote activo.
-                                            </p>
-                                        </div>
-                                    ) : indicatorLoading ? (
-                                        <p
-                                            role="status"
-                                            className="mt-5 grid min-h-64 place-items-center rounded-xl bg-slate-50 text-sm text-slate-500"
-                                        >
-                                            Consultando indicadores...
-                                        </p>
-                                    ) : indicatorError ? (
-                                        <p
-                                            role="alert"
-                                            className="mt-5 grid min-h-64 place-items-center rounded-xl bg-red-50 px-5 text-center text-sm text-red-800"
-                                        >
-                                            No se pudieron cargar los indicadores:{" "}
-                                            {indicatorError}
-                                        </p>
-                                    ) : (
-                                        <div className="mt-5 grid gap-3">
-                                            <MetricCard
-                                                label="Peso promedio"
-                                                value={formatMetric(
-                                                    indicatorData?.peso_promedio_g,
-                                                    "g",
-                                                    1,
-                                                )}
-                                                detail={`Último pesaje: ${formatDate(indicatorData?.fecha_ultimo_pesaje)}`}
-                                            />
-                                            <MetricCard
-                                                label="Alimento por ave"
-                                                value={formatMetric(
-                                                    indicatorData?.alimento_por_ave_g,
-                                                    "g",
-                                                    1,
-                                                )}
-                                                detail={`Último registro: ${formatDate(indicatorData?.fecha_ultimo_registro)}`}
-                                            />
-                                            <MetricCard
-                                                label="Mortalidad acumulada"
-                                                value={formatMetric(mortality, "%", 2)}
-                                                detail="Calculada sobre la población inicial"
-                                            />
-                                            <Link
-                                                to="/desviaciones"
-                                                className="mt-1 inline-flex items-center gap-1 text-sm font-bold text-[#566545] underline underline-offset-4 transition hover:text-slate-900"
-                                            >
-                                                Revisar desviaciones
-                                                <span aria-hidden="true">→</span>
-                                            </Link>
-                                        </div>
-                                    )}
-                                </motion.article>
-                            </motion.section>
-
-                            <motion.section
-                                variants={staggerItems}
-                                initial="hidden"
-                                whileInView="visible"
-                                viewport={{ once: true, amount: 0.12 }}
-                                aria-label="Evolución del peso del lote"
-                            >
-                                <motion.article
-                                    variants={revealItem}
-                                    className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm shadow-slate-900/3 sm:p-6"
-                                >
-                                    <div className="flex flex-wrap items-start justify-between gap-3">
-                                        <div>
-                                            <h2 className="text-lg font-bold tracking-tight text-slate-900">
-                                                Evolución del peso
-                                            </h2>
-                                            <p className="mt-1 text-sm text-slate-500">
-                                                Peso promedio registrado frente a la curva estándar
-                                            </p>
-                                        </div>
-                                        {weightChartData.length > 0 && (
-                                            <span className="rounded-full bg-cream px-3 py-1 text-xs font-semibold text-slate-700">
-                                                Últimos {weightChartData.length} pesajes
-                                            </span>
-                                        )}
-                                    </div>
-
-                                    {activeLots.length === 0 ? (
-                                        <div className="mt-5 grid min-h-64 place-items-center rounded-xl bg-slate-50 px-6 text-center">
-                                            <p className="text-sm leading-6 text-slate-600">
-                                                Activa un lote para consultar su evolución de peso.
-                                            </p>
-                                        </div>
-                                    ) : indicatorLoading ? (
-                                        <p
-                                            role="status"
-                                            className="mt-5 grid min-h-64 place-items-center rounded-xl bg-slate-50 text-sm text-slate-500"
-                                        >
-                                            Cargando historial de pesajes...
-                                        </p>
-                                    ) : indicatorError ? (
-                                        <p
-                                            role="alert"
-                                            className="mt-5 grid min-h-64 place-items-center rounded-xl bg-red-50 px-5 text-center text-sm text-red-800"
-                                        >
-                                            No se pudo cargar el historial: {indicatorError}
-                                        </p>
-                                    ) : weightChartData.length === 0 ? (
-                                        <div className="mt-5 grid min-h-64 place-items-center rounded-xl bg-slate-50 px-6 text-center">
-                                            <div>
-                                                <p className="font-semibold text-slate-800">
-                                                    Aún no hay pesajes registrados
-                                                </p>
-                                                <p className="mt-1 text-sm text-slate-500">
-                                                    Registra un pesaje semanal para iniciar la comparación con la curva estándar.
-                                                </p>
-                                                <Link
-                                                    to="/pesajes"
-                                                    state={{ lotId: selectedLotId }}
-                                                    className="mt-4 inline-flex rounded-lg px-3 py-2 text-sm font-bold text-[#566545] underline underline-offset-4 hover:text-slate-900"
-                                                >
-                                                    Ir a pesajes
-                                                </Link>
-                                            </div>
-                                        </div>
-                                    ) : (
-                                        <div className="mt-5 h-72 min-w-0">
-                                            <ResponsiveContainer width="100%" height="100%">
-                                                <LineChart
-                                                    data={weightChartData}
-                                                    margin={{
-                                                        top: 8,
-                                                        right: 12,
-                                                        left: 0,
-                                                        bottom: 4,
-                                                    }}
-                                                >
-                                                    <CartesianGrid
-                                                        vertical={false}
-                                                        stroke="#e8eadf"
-                                                    />
-                                                    <XAxis
-                                                        dataKey="edad_lote_dias"
-                                                        axisLine={false}
-                                                        tickLine={false}
-                                                        tick={{
-                                                            fill: "#64748b",
-                                                            fontSize: 12,
-                                                        }}
-                                                        tickFormatter={(value) => `${value} d`}
-                                                        dy={8}
-                                                    />
-                                                    <YAxis
-                                                        axisLine={false}
-                                                        tickLine={false}
-                                                        tick={{
-                                                            fill: "#64748b",
-                                                            fontSize: 12,
-                                                        }}
-                                                        tickFormatter={(value) =>
-                                                            compactNumberFormatter.format(
-                                                                Number(value),
-                                                            )
-                                                        }
-                                                        width={48}
-                                                    />
-                                                    <Tooltip
-                                                        labelFormatter={(age, payload) =>
-                                                            payload?.[0]?.payload?.fecha
-                                                                ? `${formatDate(payload[0].payload.fecha)} · día ${age}`
-                                                                : `Día ${age}`
-                                                        }
-                                                        formatter={(value, name) => [
-                                                            `${numberFormatter.format(Number(value))} g`,
-                                                            name,
-                                                        ]}
-                                                        contentStyle={{
-                                                            border: "1px solid #e2e8f0",
-                                                            borderRadius: "12px",
-                                                            boxShadow:
-                                                                "0 8px 24px rgba(15, 23, 42, 0.08)",
-                                                        }}
-                                                    />
-                                                    <Legend />
-                                                    <Line
-                                                        type="monotone"
-                                                        dataKey="peso_esperado_g"
-                                                        name="Peso esperado"
-                                                        stroke="#94a3b8"
-                                                        strokeDasharray="5 5"
-                                                        strokeWidth={2}
-                                                        dot={false}
-                                                        connectNulls={false}
-                                                    />
-                                                    <Line
-                                                        type="monotone"
-                                                        dataKey="peso_promedio_g"
-                                                        name="Peso promedio"
-                                                        stroke="#566545"
-                                                        strokeWidth={2.5}
-                                                        activeDot={{ r: 5 }}
-                                                        dot={{ r: 3 }}
-                                                        connectNulls={false}
-                                                    />
-                                                </LineChart>
-                                            </ResponsiveContainer>
-                                        </div>
-                                    )}
-                                </motion.article>
                             </motion.section>
 
                             <motion.section

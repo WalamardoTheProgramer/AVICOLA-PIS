@@ -45,7 +45,10 @@ final class OperationalController
             JsonResponse::send(['error' => $exception->getMessage()], 422);
         }
 
-        $this->requireLot($fincaId, $loteId);
+        $lot = $this->requireLot($fincaId, $loteId);
+        if ($record['aves_muestreadas'] > (int) $lot['poblacion_inicial']) {
+            JsonResponse::send(['error' => 'La muestra no puede superar la poblacion inicial del lote.'], 422);
+        }
         try {
             $id = $this->connection->fetchOne(
                 'INSERT INTO pesajes_semanales (
@@ -112,15 +115,18 @@ final class OperationalController
         }
     }
 
-    private function requireLot(int $fincaId, int $loteId): void
+    private function requireLot(int $fincaId, int $loteId): array
     {
-        $exists = $this->connection->fetchOne(
-            'SELECT 1 FROM lotes_aves WHERE finca_id = :finca_id AND lote_id = :lote_id',
+        $lot = $this->connection->fetchAssociative(
+            'SELECT poblacion_inicial FROM lotes_aves
+             WHERE finca_id = :finca_id AND lote_id = :lote_id',
             ['finca_id' => $fincaId, 'lote_id' => $loteId],
         );
-        if ($exists === false) {
+        if ($lot === false) {
             JsonResponse::send(['error' => 'No se encontro el lote de esta finca.'], 404);
         }
+
+        return $lot;
     }
 
     private function date(array $data, string $field): string

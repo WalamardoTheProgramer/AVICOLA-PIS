@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import AppNavigation from "../components/AppNavigation.jsx";
+import FormDialog from "../components/FormDialog.jsx";
 import MascotNote from "../components/MascotNote.jsx";
 import PageLayout, {
     cardClassName,
     fieldLabelClassName,
     inputClassName,
     primaryButtonClassName,
+    secondaryButtonClassName,
 } from "../components/PageLayout.jsx";
 import { useSession } from "../context/SessionContext.jsx";
 import { api } from "../api.js";
@@ -54,7 +56,11 @@ export default function ActionPlansPage() {
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [updatingPlanId, setUpdatingPlanId] = useState(null);
+    const [createDialogOpen, setCreateDialogOpen] = useState(false);
+    const [editingPlan, setEditingPlan] = useState(null);
+    const [nextStatus, setNextStatus] = useState("");
     const [error, setError] = useState("");
+    const [success, setSuccess] = useState("");
 
     useEffect(() => {
         let active = true;
@@ -83,6 +89,11 @@ export default function ActionPlansPage() {
     async function handleCreate(event) {
         event.preventDefault();
         setError("");
+        setSuccess("");
+        if (!form.titulo.trim() || !form.descripcion.trim()) {
+            setError("El título y la descripción son obligatorios.");
+            return;
+        }
         setSaving(true);
         try {
             const { data } = await api.createActionPlan(user.finca_id, {
@@ -91,6 +102,8 @@ export default function ActionPlansPage() {
             });
             setPlans((currentPlans) => [data, ...currentPlans]);
             setForm(emptyForm());
+            setCreateDialogOpen(false);
+            setSuccess("El plan de acción se creó correctamente.");
         } catch (requestError) {
             setError(requestError.message);
         } finally {
@@ -100,6 +113,7 @@ export default function ActionPlansPage() {
 
     async function handleStatusChange(plan, estado) {
         setError("");
+        setSuccess("");
         setUpdatingPlanId(plan.plan_id);
         try {
             await api.updateActionPlan(user.finca_id, plan.plan_id, estado);
@@ -110,6 +124,8 @@ export default function ActionPlansPage() {
                         : currentPlan,
                 ),
             );
+            setEditingPlan(null);
+            setSuccess("El estado del plan se actualizó.");
         } catch (requestError) {
             setError(requestError.message);
         } finally {
@@ -128,12 +144,17 @@ export default function ActionPlansPage() {
                     <MascotNote message="Cada responsable puede actualizar el estado de sus tareas." />
                 }
             >
-                {error && (
+                {error && !createDialogOpen && !editingPlan && (
                     <p
                         role="alert"
                         className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
                     >
                         {error}
+                    </p>
+                )}
+                {success && (
+                    <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+                        {success}
                     </p>
                 )}
                 {loading && (
@@ -145,19 +166,39 @@ export default function ActionPlansPage() {
                     </p>
                 )}
                 {user.rol === "ADMINISTRADOR" && !loading && (
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <p className="text-sm text-slate-600">
+                            Consulta las tareas y el estado de seguimiento del equipo.
+                        </p>
+                        <button
+                            type="button"
+                            className={primaryButtonClassName}
+                            onClick={() => {
+                                setError("");
+                                setCreateDialogOpen(true);
+                            }}
+                        >
+                            Crear plan
+                        </button>
+                    </div>
+                )}
+                <FormDialog
+                    open={createDialogOpen}
+                    onClose={() => {
+                        if (!saving) setCreateDialogOpen(false);
+                    }}
+                    title="Crear plan de acción"
+                    description="Define una tarea, su responsable y una fecha de seguimiento."
+                >
                     <form
-                        className={`${cardClassName} grid gap-4 p-5 sm:grid-cols-2 sm:p-6`}
+                        className="grid gap-4 sm:grid-cols-2"
                         onSubmit={handleCreate}
                     >
-                        <div className="sm:col-span-2">
-                            <h2 className="text-xl font-bold text-slate-900">
-                                Crear plan de acción
-                            </h2>
-                            <p className="mt-1 text-sm text-slate-600">
-                                Define una tarea, su responsable y una fecha de
-                                seguimiento.
+                        {error && (
+                            <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 sm:col-span-2">
+                                No se pudo crear el plan: {error}
                             </p>
-                        </div>
+                        )}
                         <label className={fieldLabelClassName}>
                             Lote activo
                             <select
@@ -276,21 +317,86 @@ export default function ActionPlansPage() {
                                 }
                             />
                         </label>
-                        <button
-                            className={`${primaryButtonClassName} w-full sm:col-span-2 sm:w-fit`}
-                            type="submit"
-                            disabled={saving || !lots.length || !responsibles.length}
-                        >
-                            {saving ? "Guardando..." : "Crear plan"}
-                        </button>
                         {(!lots.length || !responsibles.length) && (
                             <p className="rounded-xl bg-cream px-4 py-3 text-sm text-slate-700 sm:col-span-2">
                                 Para asignar un plan se necesita al menos un
                                 lote activo y un usuario activo en la finca.
                             </p>
                         )}
+                        <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-4 sm:col-span-2 sm:flex-row sm:justify-end">
+                            <button
+                                type="button"
+                                className={secondaryButtonClassName}
+                                onClick={() => setCreateDialogOpen(false)}
+                                disabled={saving}
+                            >
+                                Cancelar
+                            </button>
+                            <button
+                                className={primaryButtonClassName}
+                                type="submit"
+                                disabled={saving || !lots.length || !responsibles.length}
+                            >
+                                {saving ? "Guardando..." : "Crear plan"}
+                            </button>
+                        </div>
                     </form>
-                )}
+                </FormDialog>
+
+                <FormDialog
+                    open={Boolean(editingPlan)}
+                    onClose={() => {
+                        if (updatingPlanId === null) setEditingPlan(null);
+                    }}
+                    title="Actualizar estado"
+                    description={editingPlan ? `Selecciona el nuevo estado de «${editingPlan.titulo}».` : ""}
+                >
+                    <form
+                        className="grid gap-4"
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            if (editingPlan) handleStatusChange(editingPlan, nextStatus);
+                        }}
+                    >
+                        {error && (
+                            <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+                                No se pudo actualizar: {error}
+                            </p>
+                        )}
+                        <label className={fieldLabelClassName}>
+                            Estado del plan
+                            <select
+                                className={inputClassName}
+                                value={nextStatus}
+                                onChange={(event) => setNextStatus(event.target.value)}
+                                required
+                            >
+                                {STATUSES.map((status) => (
+                                    <option key={status} value={status}>
+                                        {statusLabels[status]}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                        <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
+                            <button
+                                type="button"
+                                className={secondaryButtonClassName}
+                                onClick={() => setEditingPlan(null)}
+                                disabled={updatingPlanId !== null}
+                            >
+                                Cancelar
+                            </button>
+                            <button
+                                type="submit"
+                                className={primaryButtonClassName}
+                                disabled={updatingPlanId !== null || !nextStatus || nextStatus === editingPlan?.estado}
+                            >
+                                {updatingPlanId !== null ? "Guardando..." : "Guardar estado"}
+                            </button>
+                        </div>
+                    </form>
+                </FormDialog>
 
                 {!loading && !error && plans.length === 0 && (
                     <section
@@ -378,29 +484,19 @@ export default function ActionPlansPage() {
                                                 Estado
                                             </span>
                                             {canUpdate ? (
-                                                <select
-                                                    aria-label={`Estado del plan ${plan.titulo}`}
-                                                    className={`${inputClassName} sm:max-w-52`}
+                                                <button
+                                                    type="button"
+                                                    className={`${secondaryButtonClassName} sm:max-w-52`}
                                                     disabled={isUpdating}
-                                                    value={plan.estado}
-                                                    onChange={(event) =>
-                                                        handleStatusChange(
-                                                            plan,
-                                                            event.target.value,
-                                                        )
-                                                    }
+                                                    onClick={() => {
+                                                        setError("");
+                                                        setNextStatus(plan.estado);
+                                                        setEditingPlan(plan);
+                                                    }}
                                                 >
-                                                    {STATUSES.map((status) => (
-                                                        <option
-                                                            key={status}
-                                                            value={status}
-                                                        >
-                                                            {statusLabels[
-                                                                status
-                                                            ]}
-                                                        </option>
-                                                    ))}
-                                                </select>
+                                                    {isUpdating ? "Actualizando..." : statusLabels[plan.estado]}
+                                                    <span className="ml-2 text-xs" aria-hidden="true">Cambiar</span>
+                                                </button>
                                             ) : (
                                                 <span className="rounded-full bg-slate-100 px-3 py-1.5 text-sm font-semibold text-slate-700">
                                                     {statusLabels[

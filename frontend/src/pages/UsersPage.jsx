@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import AppNavigation from "../components/AppNavigation.jsx";
+import FormDialog from "../components/FormDialog.jsx";
 import MascotNote from "../components/MascotNote.jsx";
 import PageLayout, {
     cardClassName,
@@ -16,6 +17,7 @@ export default function UsersPage() {
     const [users, setUsers] = useState([]);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
+    const [createDialogOpen, setCreateDialogOpen] = useState(false);
     const [error, setError] = useState("");
     const [success, setSuccess] = useState("");
     const [form, setForm] = useState({
@@ -52,6 +54,12 @@ export default function UsersPage() {
         event.preventDefault();
         setError("");
         setSuccess("");
+        const passwordLength = [...form.password].length;
+        const passwordBytes = new TextEncoder().encode(form.password).length;
+        if (passwordLength < 12 || passwordBytes > 72) {
+            setError("La contraseña debe tener al menos 12 caracteres y no superar 72 bytes.");
+            return;
+        }
         setSaving(true);
 
         try {
@@ -59,6 +67,7 @@ export default function UsersPage() {
             setUsers((current) => [...current, result.data]);
             setForm({ nombre: "", email: "", password: "" });
             setSuccess("Trabajador creado correctamente.");
+            setCreateDialogOpen(false);
         } catch (requestError) {
             setError(requestError.message);
         } finally {
@@ -123,9 +132,9 @@ export default function UsersPage() {
             <PageLayout
                 eyebrow="Administración de finca"
                 title="Usuarios"
-                description="Crea cuentas para el equipo y administra su acceso a la finca."
+                description="Consulta las cuentas de la finca y administra el acceso de tu equipo."
             >
-                {error && (
+                {error && !createDialogOpen && (
                     <p
                         role="alert"
                         className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
@@ -142,19 +151,42 @@ export default function UsersPage() {
                     </p>
                 )}
 
-                <form
-                    className={`${cardClassName} grid gap-4 p-5 sm:grid-cols-2 sm:p-6`}
-                    onSubmit={handleSubmit}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <p className="text-sm text-slate-600">
+                        Consulta las cuentas de la finca y controla su acceso.
+                    </p>
+                    <button
+                        type="button"
+                        className={primaryButtonClassName}
+                        onClick={() => {
+                            setError("");
+                            setCreateDialogOpen(true);
+                        }}
+                    >
+                        Crear trabajador
+                    </button>
+                </div>
+
+                <FormDialog
+                    open={createDialogOpen}
+                    onClose={() => {
+                        if (!saving) {
+                            setForm((current) => ({ ...current, password: "" }));
+                            setCreateDialogOpen(false);
+                        }
+                    }}
+                    title="Crear trabajador"
+                    description="Agrega a una persona del equipo. Comparte su contraseña temporal de forma segura."
                 >
-                    <div className="sm:col-span-2">
-                        <h2 className="text-xl font-bold text-slate-900">
-                            Crear trabajador
-                        </h2>
-                        <p className="mt-1 text-sm leading-6 text-slate-600">
-                            Comparte la contraseña temporal de forma segura y
-                            solicita que la cambie según el proceso de tu finca.
+                    <form
+                        className="grid gap-4 sm:grid-cols-2"
+                        onSubmit={handleSubmit}
+                    >
+                    {error && (
+                        <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 sm:col-span-2">
+                            No se pudo crear el usuario: {error}
                         </p>
-                    </div>
+                    )}
                     <label className={fieldLabelClassName}>
                         Nombre
                         <input
@@ -197,14 +229,28 @@ export default function UsersPage() {
                             Mínimo 12 caracteres y máximo 72 bytes.
                         </span>
                     </label>
-                    <button
-                        className={`${primaryButtonClassName} w-full sm:col-span-2 sm:w-fit`}
-                        type="submit"
-                        disabled={saving}
-                    >
-                        {saving ? "Guardando..." : "Crear trabajador"}
-                    </button>
-                </form>
+                    <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-4 sm:col-span-2 sm:flex-row sm:justify-end">
+                        <button
+                            className={secondaryButtonClassName}
+                            type="button"
+                            onClick={() => {
+                                setForm((current) => ({ ...current, password: "" }));
+                                setCreateDialogOpen(false);
+                            }}
+                            disabled={saving}
+                        >
+                            Cancelar
+                        </button>
+                        <button
+                            className={primaryButtonClassName}
+                            type="submit"
+                            disabled={saving}
+                        >
+                            {saving ? "Guardando..." : "Crear trabajador"}
+                        </button>
+                    </div>
+                    </form>
+                </FormDialog>
 
                 {loading && (
                     <p

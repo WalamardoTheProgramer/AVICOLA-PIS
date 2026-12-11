@@ -90,7 +90,7 @@ La compilacion se guarda en `public/app/`. El servidor Apache usa `public/.htacc
 
 Para desarrollo, deja la API PHP en `http://127.0.0.1:8000` y en otra terminal ejecuta `npm run dev` dentro de `frontend/`. Abre `http://localhost:5173/app/`; Vite hace proxy de `/api` al servidor PHP. En produccion, sirve el frontend y la API bajo el mismo origen para conservar la sesion por cookie.
 
-El frontend implementa inicio de sesion, dashboard, gestion de lotes, registro diario, pesajes, eventos sanitarios, indicadores, desviaciones, planes de accion y gestion de trabajadores para administradores. La creacion y cierre de lotes requiere rol administrador; los lotes nuevos se vinculan a un galpon activo y una linea genetica existentes. El registro diario actualiza la poblacion del lote. El administrador puede crear planes vinculados a un lote, asignarlos a usuarios activos de la misma finca y fijar prioridad y fecha limite; el responsable o un administrador puede actualizar su estado. La integracion real con Gemini sigue pendiente. El asistente es una demostracion local: permite probar transcripcion de voz, pero sus mensajes permanecen en la pantalla y no se envian ni guardan.
+El frontend implementa inicio de sesion, dashboard de resumen, gestion de lotes, una seccion de Registros con vistas para registro diario, pesajes y eventos sanitarios, indicadores y alertas consolidados, planes de accion y gestion de trabajadores para administradores. Las paginas operativas priorizan la consulta de datos; los formularios de captura y cambios de estado se abren en dialogos accesibles. La creacion y cierre de lotes requiere rol administrador; los lotes nuevos se vinculan a un galpon activo y una linea genetica existentes. El registro diario actualiza la poblacion del lote. El administrador puede crear planes vinculados a un lote, asignarlos a usuarios activos de la misma finca y fijar prioridad y fecha limite; el responsable o un administrador puede actualizar su estado. La integracion real con Gemini sigue pendiente. El asistente es una demostracion local: permite probar transcripcion de voz, pero sus mensajes permanecen en la pantalla y no se envian ni guardan.
 
 El favicon de la aplicacion esta en `frontend/public/favicon.ico`. La marca del login usa `frontend/src/assets/images/mascota.png`; conserva `FFL.txt` junto a la fuente Satoshi como referencia de su licencia.
 
@@ -154,7 +154,7 @@ await fetch('/api/auth/login', {
 - `GET /api/fincas/{finca_id}/usuarios`: administrador; lista cuentas de la finca.
 - `POST /api/fincas/{finca_id}/usuarios`: administrador; crea un trabajador. Requiere `nombre`, `email` y `password` de al menos 12 caracteres y no mas de 72 bytes.
 - `PATCH /api/fincas/{finca_id}/usuarios/{usuario_id}`: administrador; activa/desactiva un trabajador con `{"activo": false}`.
-- `POST /api/fincas/{finca_id}/lotes/{lote_id}/registros-diarios`: administrador o trabajador; crea el registro y actualiza la poblacion en una transaccion.
+- `GET` y `POST /api/fincas/{finca_id}/lotes/{lote_id}/registros-diarios`: consulta los ultimos 30 registros o crea uno y actualiza la poblacion en una transaccion.
 
 La pantalla React "Ingresar datos" usa este endpoint para capturar mortalidad, descartes, alimento, agua, huevos, estado de cama, manejo de cortinas y notas del galponero.
 

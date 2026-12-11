@@ -1,12 +1,15 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import AppNavigation from "./AppNavigation.jsx";
-import MascotNote from "./MascotNote.jsx";
+import FormDialog from "./FormDialog.jsx";
+import RecordMascotNote from "./RecordMascotNote.jsx";
+import RecordSectionTabs from "./RecordSectionTabs.jsx";
 import PageLayout, {
     cardClassName,
     fieldLabelClassName,
     inputClassName,
     primaryButtonClassName,
+    secondaryButtonClassName,
 } from "./PageLayout.jsx";
 import { useSession } from "../context/SessionContext.jsx";
 import { api } from "../api.js";
@@ -32,16 +35,23 @@ function emptyForm(mode) {
 
 export default function LotOperationalPage({ mode }) {
     const { user } = useSession();
+    const location = useLocation();
     const isWeighing = mode === "weighings";
     const [lots, setLots] = useState([]);
-    const [lotId, setLotId] = useState("");
+    const [lotId, setLotId] = useState(() =>
+        location.state?.lotId == null ? "" : String(location.state.lotId),
+    );
     const [records, setRecords] = useState([]);
     const [form, setForm] = useState(() => emptyForm(mode));
     const [loading, setLoading] = useState(true);
     const [loadingRecords, setLoadingRecords] = useState(false);
     const [saving, setSaving] = useState(false);
+    const [dialogOpen, setDialogOpen] = useState(false);
     const [error, setError] = useState("");
     const [success, setSuccess] = useState("");
+    const selectedLot = lots.find(
+        (lot) => String(lot.lote_id) === String(lotId),
+    );
 
     useEffect(() => {
         let active = true;
@@ -52,7 +62,13 @@ export default function LotOperationalPage({ mode }) {
                 );
                 if (active) {
                     setLots(activeLots);
-                    setLotId(String(activeLots[0]?.lote_id ?? ""));
+                    setLotId((currentLotId) =>
+                        activeLots.some(
+                            (lot) => String(lot.lote_id) === currentLotId,
+                        )
+                            ? currentLotId
+                            : String(activeLots[0]?.lote_id ?? ""),
+                    );
                 }
             })
             .catch((requestError) => {
@@ -103,6 +119,15 @@ export default function LotOperationalPage({ mode }) {
         event.preventDefault();
         setError("");
         setSuccess("");
+        if (
+            isWeighing &&
+            selectedLot &&
+            Number(form.aves_muestreadas) >
+                Number(selectedLot.poblacion_inicial)
+        ) {
+            setError("La muestra no puede superar la población inicial del lote.");
+            return;
+        }
         setSaving(true);
 
         const payload = isWeighing
@@ -138,6 +163,7 @@ export default function LotOperationalPage({ mode }) {
                     ? "Pesaje guardado correctamente."
                     : "Evento guardado correctamente.",
             );
+            setDialogOpen(false);
         } catch (requestError) {
             setError(requestError.message);
         } finally {
@@ -154,16 +180,14 @@ export default function LotOperationalPage({ mode }) {
         <>
             <AppNavigation />
             <PageLayout
+                compactTop
                 eyebrow={isWeighing ? "Seguimiento productivo" : "Sanidad"}
                 title={title}
                 description={description}
-                aside={
-                    isWeighing ? (
-                        <MascotNote message="Registra siempre la fecha y el tamaño de la muestra." />
-                    ) : null
-                }
+                aside={<RecordMascotNote />}
             >
-                {error && (
+                <RecordSectionTabs />
+                {error && !dialogOpen && (
                     <p
                         role="alert"
                         className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
@@ -205,45 +229,63 @@ export default function LotOperationalPage({ mode }) {
                     </section>
                 )}
                 {!loading && lots.length > 0 && (
-                    <div className="grid gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(20rem,0.9fr)]">
+                    <div className="space-y-5">
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                            <label className={`${fieldLabelClassName} sm:max-w-xs`}>
+                                Consultar lote
+                                <select
+                                    className={inputClassName}
+                                    value={lotId}
+                                    onChange={(event) => {
+                                        setRecords([]);
+                                        setLoadingRecords(true);
+                                        setError("");
+                                        setLotId(event.target.value);
+                                    }}
+                                >
+                                    {lots.map((lot) => (
+                                        <option key={`${lot.finca_id}-${lot.lote_id}`} value={lot.lote_id}>
+                                            Lote {lot.lote_id} · Galpón {lot.galpon_id}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                            <button
+                                type="button"
+                                className={primaryButtonClassName}
+                                onClick={() => {
+                                    setError("");
+                                    setForm(emptyForm(mode));
+                                    setDialogOpen(true);
+                                }}
+                            >
+                                {isWeighing ? "Registrar pesaje" : "Registrar evento"}
+                            </button>
+                        </div>
+
+                        <FormDialog
+                            open={dialogOpen}
+                            onClose={() => {
+                                if (!saving) setDialogOpen(false);
+                            }}
+                            title={isWeighing ? "Registrar pesaje" : "Registrar evento sanitario"}
+                            description={description}
+                        >
                         <form
-                            className={`${cardClassName} grid content-start gap-5 p-5 sm:p-6`}
+                            className="grid content-start gap-5"
                             onSubmit={handleSubmit}
                         >
                             <div>
-                                <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#566545]">
-                                    Nuevo registro
+                                <p className="mb-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-700">
+                                    Lote {selectedLot?.lote_id} · Galpón {selectedLot?.galpon_id}
                                 </p>
-                                <h2 className="mt-1 text-xl font-bold text-slate-900">
-                                    {isWeighing
-                                        ? "Registrar pesaje"
-                                        : "Registrar evento"}
-                                </h2>
+                                {error && (
+                                    <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+                                        No se pudo guardar: {error}
+                                    </p>
+                                )}
                             </div>
                             <div className="grid gap-4 sm:grid-cols-2">
-                                <label
-                                    className={`${fieldLabelClassName} sm:col-span-2`}
-                                >
-                                    Lote activo
-                                    <select
-                                        className={inputClassName}
-                                        value={lotId}
-                                        onChange={(event) =>
-                                            setLotId(event.target.value)
-                                        }
-                                        required
-                                    >
-                                        {lots.map((lot) => (
-                                            <option
-                                                key={`${lot.finca_id}-${lot.lote_id}`}
-                                                value={lot.lote_id}
-                                            >
-                                                Lote {lot.lote_id} · Galpón{" "}
-                                                {lot.galpon_id}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </label>
                                 <label className={fieldLabelClassName}>
                                     Fecha
                                     <input
@@ -276,6 +318,8 @@ export default function LotOperationalPage({ mode }) {
                                                 name="aves_muestreadas"
                                                 type="number"
                                                 min="1"
+                                                max={selectedLot?.poblacion_inicial}
+                                                step="1"
                                                 value={form.aves_muestreadas}
                                                 onChange={updateField}
                                                 required
@@ -360,18 +404,29 @@ export default function LotOperationalPage({ mode }) {
                                     </>
                                 )}
                             </div>
-                            <button
-                                className={primaryButtonClassName}
-                                type="submit"
-                                disabled={saving}
-                            >
-                                {saving
-                                    ? "Guardando..."
-                                    : isWeighing
-                                      ? "Guardar pesaje"
-                                      : "Guardar evento"}
-                            </button>
+                            <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
+                                <button
+                                    className={secondaryButtonClassName}
+                                    type="button"
+                                    disabled={saving}
+                                    onClick={() => setDialogOpen(false)}
+                                >
+                                    Cancelar
+                                </button>
+                                <button
+                                    className={primaryButtonClassName}
+                                    type="submit"
+                                    disabled={saving}
+                                >
+                                    {saving
+                                        ? "Guardando..."
+                                        : isWeighing
+                                          ? "Guardar pesaje"
+                                          : "Guardar evento"}
+                                </button>
+                            </div>
                         </form>
+                        </FormDialog>
 
                         <section
                             className={`${cardClassName} p-5 sm:p-6`}
@@ -391,9 +446,6 @@ export default function LotOperationalPage({ mode }) {
                                             : "Eventos más recientes"}
                                     </p>
                                 </div>
-                                {!isWeighing && (
-                                    <MascotNote message="Un buen registro ayuda a dar seguimiento oportuno." />
-                                )}
                             </div>
                             {loadingRecords ? (
                                 <p

@@ -229,17 +229,21 @@ try {
     }
 
     if (
-        $method === 'POST'
+        in_array($method, ['GET', 'POST'], true)
         && preg_match('#^/api/fincas/(\d+)/lotes/(\d+)/registros-diarios$#', $path, $matches)
     ) {
         $fincaId = (int) $matches[1];
         $connection = ConnectionFactory::create($databaseConfig);
         $user = AuthContext::requireUser($connection);
         AuthContext::requireFinca($user, $fincaId);
-        AuthContext::requireCsrf();
 
-        (new DailyRecordController($connection))
-            ->create($fincaId, (int) $matches[2], $readJson());
+        $controller = new DailyRecordController($connection);
+        if ($method === 'GET') {
+            $controller->index($fincaId, (int) $matches[2]);
+        }
+
+        AuthContext::requireCsrf();
+        $controller->create($fincaId, (int) $matches[2], $readJson());
     }
 
     if (

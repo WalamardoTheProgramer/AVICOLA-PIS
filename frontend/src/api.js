@@ -109,4 +109,7 @@ export const api = {
       body: JSON.stringify(record),
     },
   ),
+  dailyRecords: (fincaId, lotId) => request(
+    `/api/fincas/${fincaId}/lotes/${lotId}/registros-diarios`,
+  ),
 };

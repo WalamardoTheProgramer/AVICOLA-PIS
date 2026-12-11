@@ -17,9 +17,8 @@ import ActionPlansPage from "./pages/ActionPlansPage.jsx";
 import AssistantPage from "./pages/AssistantPage.jsx";
 import DailyRecordPage from "./pages/DailyRecordPage.jsx";
 import DashboardPage from "./pages/DashboardPage.jsx";
-import DeviationsPage from "./pages/DeviationsPage.jsx";
 import EventsPage from "./pages/EventsPage.jsx";
-import IndicatorsPage from "./pages/IndicatorsPage.jsx";
+import ProductionInsightsPage from "./pages/ProductionInsightsPage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import LotsPage from "./pages/LotsPage.jsx";
 import UsersPage from "./pages/UsersPage.jsx";
@@ -83,6 +82,10 @@ function AppRoutes() {
                             }
                         />
                         <Route
+                            path="/registros"
+                            element={<Navigate to="/registro-diario" replace />}
+                        />
+                        <Route
                             path="/registro-diario"
                             element={
                                 user ? (
@@ -128,7 +131,7 @@ function AppRoutes() {
                             path="/indicadores"
                             element={
                                 user ? (
-                                    <IndicatorsPage />
+                                    <ProductionInsightsPage />
                                 ) : (
                                     <Navigate to="/login" replace />
                                 )
@@ -136,13 +139,7 @@ function AppRoutes() {
                         />
                         <Route
                             path="/desviaciones"
-                            element={
-                                user ? (
-                                    <DeviationsPage />
-                                ) : (
-                                    <Navigate to="/login" replace />
-                                )
-                            }
+                            element={<Navigate to="/indicadores" replace />}
                         />
                         <Route
                             path="/planes-accion"

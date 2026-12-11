@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, NavLink, useNavigate } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { api } from "../api.js";
 import { useSession } from "../context/SessionContext.jsx";
@@ -7,12 +7,14 @@ import { useSession } from "../context/SessionContext.jsx";
 const navigationLinks = [
     { to: "/dashboard", label: "Resumen", end: true },
     { to: "/lotes", label: "Lotes" },
-    { to: "/registro-diario", label: "Registro diario" },
-    { to: "/pesajes", label: "Pesajes" },
-    { to: "/eventos-sanitarios", label: "Eventos sanitarios" },
-    { to: "/indicadores", label: "Indicadores" },
-    { to: "/desviaciones", label: "Desviaciones" },
+    { to: "/registro-diario", label: "Registros" },
+    { to: "/indicadores", label: "Indicadores y alertas" },
     { to: "/planes-accion", label: "Planes de acción" },
+];
+const recordPaths = [
+    "/registro-diario",
+    "/pesajes",
+    "/eventos-sanitarios",
 ];
 
 function getNavigationLinkClass(isActive) {
@@ -23,7 +25,7 @@ function getNavigationLinkClass(isActive) {
     }`;
 }
 
-function NavigationItems({ user, onNavigate }) {
+function NavigationItems({ user, onNavigate, pathname }) {
     return (
         <>
             {navigationLinks.map(({ to, label, end }) => (
@@ -33,7 +35,11 @@ function NavigationItems({ user, onNavigate }) {
                     end={end}
                     onClick={onNavigate}
                     className={({ isActive }) =>
-                        getNavigationLinkClass(isActive)
+                        getNavigationLinkClass(
+                            to === "/registro-diario"
+                                ? recordPaths.includes(pathname)
+                                : isActive,
+                        )
                     }
                 >
                     {label}
@@ -56,6 +62,7 @@ function NavigationItems({ user, onNavigate }) {
 
 export default function AppNavigation() {
     const { user, setUser } = useSession();
+    const { pathname } = useLocation();
     const navigate = useNavigate();
     const shouldReduceMotion = useReducedMotion();
     const [error, setError] = useState("");
@@ -175,6 +182,7 @@ export default function AppNavigation() {
                         >
                             <NavigationItems
                                 user={user}
+                                pathname={pathname}
                                 onNavigate={() => setMobileMenuOpen(false)}
                             />
                         </motion.nav>
@@ -184,7 +192,7 @@ export default function AppNavigation() {
                     aria-label="Navegación principal"
                     className="hidden gap-1 pb-2 md:flex md:flex-wrap"
                 >
-                    <NavigationItems user={user} />
+                    <NavigationItems user={user} pathname={pathname} />
                 </nav>
 
                 {error && (

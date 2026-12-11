@@ -23,6 +23,16 @@ final class DailyRecordController
             JsonResponse::send(['error' => $exception->getMessage()], 422);
         }
 
+        if (
+            $record['lote_alimento_id'] !== null
+            && $this->connection->fetchOne(
+                'SELECT 1 FROM lotes_alimento WHERE lote_alimento_id = :lote_alimento_id',
+                ['lote_alimento_id' => $record['lote_alimento_id']],
+            ) === false
+        ) {
+            JsonResponse::send(['error' => 'El lote de alimento no existe en el catalogo.'], 422);
+        }
+
         try {
             $this->connection->beginTransaction();
 
@@ -36,6 +46,14 @@ final class DailyRecordController
             if ($lot === false) {
                 $this->connection->rollBack();
                 JsonResponse::send(['error' => 'No se encontro un lote activo con esos identificadores.'], 404);
+            }
+            if ($record['mortalidad_dia'] + $record['descarte_dia'] > (int) $lot['poblacion_actual']) {
+                $this->connection->rollBack();
+                JsonResponse::send(['error' => 'La mortalidad y los descartes no pueden superar la poblacion actual del lote.'], 422);
+            }
+            if ($record['huevos_rotos_sucios'] > $record['huevos_totales']) {
+                $this->connection->rollBack();
+                JsonResponse::send(['error' => 'Los huevos rotos o sucios no pueden superar el total de huevos.'], 422);
             }
 
             $this->connection->insert('registros_diarios', [
@@ -83,6 +101,32 @@ final class DailyRecordController
             error_log((string) $exception);
             JsonResponse::send(['error' => 'No fue posible guardar el registro diario.'], 500);
         }
+    }
+
+    public function index(int $fincaId, int $loteId): never
+    {
+        $exists = $this->connection->fetchOne(
+            'SELECT 1 FROM lotes_aves
+             WHERE finca_id = :finca_id AND lote_id = :lote_id',
+            ['finca_id' => $fincaId, 'lote_id' => $loteId],
+        );
+        if ($exists === false) {
+            JsonResponse::send(['error' => 'No se encontro un lote con esos identificadores.'], 404);
+        }
+
+        $records = $this->connection->fetchAllAssociative(
+            'SELECT registro_id, fecha, edad_lote_dias, mortalidad_dia, descarte_dia,
+                    alimento_servido_kg, agua_consumida_lt, huevos_totales,
+                    huevos_rotos_sucios, estado_cama, manejo_cortinas,
+                    signos_observados, nota_galponero
+             FROM registros_diarios
+             WHERE finca_id = :finca_id AND lote_id = :lote_id
+             ORDER BY fecha DESC
+             LIMIT 30',
+            ['finca_id' => $fincaId, 'lote_id' => $loteId],
+        );
+
+        JsonResponse::send(['data' => $records]);
     }
 
     private function validate(array $data): array
