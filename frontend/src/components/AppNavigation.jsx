@@ -175,7 +175,7 @@ export default function AppNavigation() {
                         role="dialog"
                         aria-modal="true"
                         aria-label="Mapa de navegación"
-                        className="fixed inset-0 z-50 flex justify-end"
+                        className="fixed inset-0 z-[60] flex justify-end"
                     >
                         {/* Left Translucent Architectural Window Strip */}
                         <motion.button
