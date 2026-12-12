@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AppNavigation from "../components/AppNavigation.jsx";
+import AvicolaWorldExplorer from "../components/AvicolaWorldExplorer.jsx";
 import JarvisChickenAvatar, {
     JARVIS_THEMES,
 } from "../components/JarvisChickenAvatar.jsx";
+import frostedEgg from "../assets/images/scenes/frosted_egg.jpg";
 import JarvisHologramModal from "../components/JarvisHologramModal.jsx";
 import ExpandableMessageText from "../components/ExpandableMessageText.jsx";
 import PageLayout, {
@@ -260,8 +262,15 @@ export default function AssistantPage() {
                 {/* HERO HUD WITH ANIMATED CHICKEN */}
                 <section
                     style={{ borderColor: palette.primary }}
-                    className="relative overflow-hidden rounded-[2rem] border bg-obsidian p-6 text-white shadow-[0_24px_64px_-24px_rgba(22,22,21,0.6)] sm:p-9"
+                    className="relative isolate overflow-hidden rounded-[2rem] border bg-obsidian p-6 text-white shadow-[0_24px_64px_-24px_rgba(22,22,21,0.6)] sm:p-9"
                 >
+                    <img
+                        src={frostedEgg}
+                        alt=""
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 -z-20 h-full w-full object-cover opacity-20 mix-blend-luminosity"
+                    />
+                    <div className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-obsidian via-obsidian/90 to-obsidian/75" />
                     <div
                         style={{ background: palette.glow }}
                         className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full opacity-35 blur-3xl"
@@ -600,6 +609,11 @@ export default function AssistantPage() {
                             id: "brain",
                             num: "03",
                             label: "Memoria, Protocolos y Diagnósticos IA",
+                        },
+                        {
+                            id: "world",
+                            num: "04",
+                            label: "Ecosistema 3D",
                         },
                     ].map((tab) => (
                         <button
@@ -1218,6 +1232,16 @@ export default function AssistantPage() {
                             )}
                         </div>
                     </section>
+                )}
+
+                {/* TAB 4: INTERACTIVE 3D WORLD */}
+                {activeTab === "world" && (
+                    <AvicolaWorldExplorer
+                        fincaNombre={farmContext?.finca?.nombre || "Gestión Avícola"}
+                        activeLots={
+                            farmContext?.lotes?.filter((l) => l.estado === "ACTIVO") || []
+                        }
+                    />
                 )}
             </PageLayout>
         </>

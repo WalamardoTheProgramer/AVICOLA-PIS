@@ -12,10 +12,13 @@ import {
     YAxis,
 } from "recharts";
 import { motion } from "motion/react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import AppNavigation from "../components/AppNavigation.jsx";
+import AvicolaWorldExplorer from "../components/AvicolaWorldExplorer.jsx";
 import MascotGreeting from "../components/MascotGreeting.jsx";
+import UnseenShowcaseGallery from "../components/UnseenShowcaseGallery.jsx";
 import { cardClassName } from "../components/PageLayout.jsx";
+import sanctuaryHero from "../assets/images/scenes/sanctuary_hero.jpg";
 import { useSession } from "../context/SessionContext.jsx";
 import { api } from "../api.js";
 
@@ -106,6 +109,7 @@ function MetricCard({ label, value, detail }) {
 
 export default function DashboardPage() {
     const { user } = useSession();
+    const navigate = useNavigate();
     const [finca, setFinca] = useState(null);
     const [lots, setLots] = useState([]);
     const [selectedLotId, setSelectedLotId] = useState("");
@@ -227,6 +231,15 @@ export default function DashboardPage() {
                         }}
                         className="relative isolate overflow-hidden rounded-[2rem] border border-white/10 bg-obsidian px-6 py-8 text-white shadow-[0_24px_64px_-24px_rgba(22,22,21,0.6)] sm:px-10 sm:py-11"
                     >
+                        <motion.img
+                            src={sanctuaryHero}
+                            alt=""
+                            aria-hidden="true"
+                            animate={{ scale: [1.03, 1.1, 1.03] }}
+                            transition={{ duration: 20, repeat: Infinity, ease: "easeInOut" }}
+                            className="pointer-events-none absolute inset-0 -z-20 h-full w-full object-cover opacity-25 mix-blend-luminosity"
+                        />
+                        <div className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-obsidian via-obsidian/88 to-obsidian/65" />
                         <div className="pointer-events-none absolute -right-20 -top-28 -z-10 size-80 rounded-full bg-light-green/15 blur-3xl" />
                         <div className="pointer-events-none absolute -bottom-36 left-1/3 -z-10 size-72 rounded-full bg-olive/20 blur-3xl" />
 
@@ -810,6 +823,14 @@ export default function DashboardPage() {
                                     </ul>
                                 )}
                             </motion.section>
+
+                            <UnseenShowcaseGallery />
+
+                            <AvicolaWorldExplorer
+                                fincaNombre={finca?.nombre || "Gestión Avícola"}
+                                activeLots={activeLots}
+                                onNavigateRoute={(path) => navigate(path)}
+                            />
                         </>
                     )}
                 </div>

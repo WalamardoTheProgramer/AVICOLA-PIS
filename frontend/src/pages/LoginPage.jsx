@@ -1,16 +1,54 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { api } from "../api.js";
 import { useSession } from "../context/SessionContext.jsx";
 import loginImage from "../assets/images/login-screen.webp";
+import sanctuaryHero from "../assets/images/scenes/sanctuary_hero.jpg";
+import frostedEgg from "../assets/images/scenes/frosted_egg.jpg";
 import mascotLogo from "../assets/images/mascota.png";
+
+const LOGIN_SCENES = [
+    {
+        src: sanctuaryHero,
+        alt: "Santuario avícola arquitectónico con luz natural",
+        tag: "Arquitectura Productiva",
+        captionLead: "Cada galpón, en armonía y",
+        captionAccent: "precisión",
+    },
+    {
+        src: frostedEgg,
+        alt: "Escultura minimalista de huevo dorado sobre travertino",
+        tag: "Inteligencia JARVIS",
+        captionLead: "Diagnósticos inteligentes para",
+        captionAccent: "cada ciclo",
+    },
+    {
+        src: loginImage,
+        alt: "Pollitos agrupados en un galpón avícola",
+        tag: "Sistema Zootécnico",
+        captionLead: "Cada lote, con su",
+        captionAccent: "información",
+    },
+];
 
 export default function LoginPage() {
     const { setUser } = useSession();
     const navigate = useNavigate();
+    const shouldReduceMotion = useReducedMotion();
     const [error, setError] = useState("");
     const [submitting, setSubmitting] = useState(false);
+    const [sceneIdx, setSceneIdx] = useState(0);
+
+    useEffect(() => {
+        if (shouldReduceMotion) return undefined;
+        const id = window.setInterval(() => {
+            setSceneIdx((prev) => (prev + 1) % LOGIN_SCENES.length);
+        }, 6200);
+        return () => window.clearInterval(id);
+    }, [shouldReduceMotion]);
+
+    const currentScene = LOGIN_SCENES[sceneIdx];
 
     async function handleSubmit(event) {
         event.preventDefault();
@@ -149,7 +187,7 @@ export default function LoginPage() {
                     </footer>
                 </motion.div>
 
-                {/* Right Obsidian Architectural Frame */}
+                {/* Right Obsidian Architectural Frame with Animated Cinema Scenes */}
                 <motion.div
                     initial={{ opacity: 0, scale: 1.02 }}
                     animate={{ opacity: 1, scale: 1 }}
@@ -157,30 +195,62 @@ export default function LoginPage() {
                     className="relative hidden min-h-80 overflow-hidden bg-obsidian p-5 lg:block"
                 >
                     <div className="relative h-full w-full overflow-hidden rounded-[2rem] border border-white/10">
-                        <img
-                            className="absolute inset-0 h-full w-full object-cover opacity-90 transition-transform duration-700 hover:scale-[1.02]"
-                            src={loginImage}
-                            alt="Pollitos agrupados en un galpón avícola"
-                        />
+                        <AnimatePresence mode="wait">
+                            <motion.img
+                                key={currentScene.tag}
+                                className="absolute inset-0 h-full w-full object-cover"
+                                src={currentScene.src}
+                                alt={currentScene.alt}
+                                initial={{ opacity: 0, scale: 1.08 }}
+                                animate={{
+                                    opacity: 0.92,
+                                    scale: shouldReduceMotion ? 1 : 1.01,
+                                }}
+                                exit={{ opacity: 0, scale: 1.0 }}
+                                transition={{
+                                    opacity: { duration: 0.9, ease: "easeInOut" },
+                                    scale: { duration: 6.2, ease: "easeOut" },
+                                }}
+                            />
+                        </AnimatePresence>
                         <div
                             aria-hidden="true"
-                            className="absolute inset-0 bg-gradient-to-t from-obsidian/90 via-obsidian/25 to-obsidian/30"
+                            className="absolute inset-0 bg-gradient-to-t from-obsidian/92 via-obsidian/25 to-obsidian/35"
                         />
-                        <div className="absolute inset-x-10 top-8 flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.2em] text-white/75">
-                            <span>Sistema Zootécnico</span>
-                            <span>EST. 2026</span>
+                        <div className="absolute inset-x-10 top-8 flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.2em] text-white/80">
+                            <span>{currentScene.tag}</span>
+                            <span>
+                                0{sceneIdx + 1} / 0{LOGIN_SCENES.length} · EST. 2026
+                            </span>
                         </div>
-                        <div className="absolute inset-x-10 bottom-10 max-w-lg xl:inset-x-12 xl:bottom-12">
-                            <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-light-green">
-                                Precisión operativa
-                            </p>
-                            <p className="mt-2 text-3xl font-semibold leading-tight text-white xl:text-4xl">
-                                Cada lote, con su{" "}
-                                <span className="font-editorial text-4xl font-normal text-light-green xl:text-5xl">
-                                    información
-                                </span>{" "}
-                                en un solo lugar.
-                            </p>
+                        <div className="absolute inset-x-10 bottom-10 flex items-end justify-between gap-6 xl:inset-x-12 xl:bottom-12">
+                            <div className="max-w-lg">
+                                <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-light-green">
+                                    Precisión operativa
+                                </p>
+                                <p className="mt-2 text-3xl font-semibold leading-tight text-white xl:text-4xl">
+                                    {currentScene.captionLead}{" "}
+                                    <span className="font-editorial text-4xl font-normal text-light-green xl:text-5xl">
+                                        {currentScene.captionAccent}
+                                    </span>{" "}
+                                    en un solo lugar.
+                                </p>
+                            </div>
+                            <div className="flex shrink-0 gap-1.5 pb-1">
+                                {LOGIN_SCENES.map((sc, i) => (
+                                    <button
+                                        key={sc.tag}
+                                        type="button"
+                                        aria-label={`Escena ${i + 1}`}
+                                        onClick={() => setSceneIdx(i)}
+                                        className={`h-1.5 rounded-full transition-all duration-300 ${
+                                            i === sceneIdx
+                                                ? "w-7 bg-light-green"
+                                                : "w-2 bg-white/35 hover:bg-white/65"
+                                        }`}
+                                    />
+                                ))}
+                            </div>
                         </div>
                     </div>
                 </motion.div>
