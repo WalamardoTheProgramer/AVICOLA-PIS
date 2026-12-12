@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { api } from "../api.js";
 import { useSession } from "../context/SessionContext.jsx";
 import loginImage from "../assets/images/login-screen.webp";
@@ -195,35 +195,38 @@ export default function LoginPage() {
                     className="relative hidden min-h-80 overflow-hidden bg-obsidian p-5 lg:block"
                 >
                     <div className="relative h-full w-full overflow-hidden rounded-[2rem] border border-white/10">
-                        <AnimatePresence mode="wait">
-                            <motion.img
-                                key={currentScene.tag}
-                                className="absolute inset-0 h-full w-full object-cover"
-                                src={currentScene.src}
-                                alt={currentScene.alt}
-                                initial={{ opacity: 0, scale: 1.08 }}
-                                animate={{
-                                    opacity: 0.92,
-                                    scale: shouldReduceMotion ? 1 : 1.01,
-                                }}
-                                exit={{ opacity: 0, scale: 1.0 }}
-                                transition={{
-                                    opacity: { duration: 0.9, ease: "easeInOut" },
-                                    scale: { duration: 6.2, ease: "easeOut" },
-                                }}
-                            />
-                        </AnimatePresence>
+                        {LOGIN_SCENES.map((sc, i) => {
+                            const isActive = i === sceneIdx;
+                            return (
+                                <motion.img
+                                    key={sc.tag}
+                                    className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+                                    src={sc.src}
+                                    alt={sc.alt}
+                                    initial={false}
+                                    animate={{
+                                        opacity: isActive ? 0.92 : 0,
+                                        scale: shouldReduceMotion ? 1 : isActive ? 1.01 : 1.08,
+                                    }}
+                                    transition={{
+                                        opacity: { duration: 0.85, ease: "easeInOut" },
+                                        scale: { duration: 6.2, ease: "easeOut" },
+                                    }}
+                                    style={{ zIndex: isActive ? 1 : 0 }}
+                                />
+                            );
+                        })}
                         <div
                             aria-hidden="true"
-                            className="absolute inset-0 bg-gradient-to-t from-obsidian/92 via-obsidian/25 to-obsidian/35"
+                            className="absolute inset-0 z-10 bg-gradient-to-t from-obsidian/92 via-obsidian/25 to-obsidian/35"
                         />
-                        <div className="absolute inset-x-10 top-8 flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.2em] text-white/80">
+                        <div className="absolute inset-x-10 top-8 z-20 flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.2em] text-white/80">
                             <span>{currentScene.tag}</span>
                             <span>
                                 0{sceneIdx + 1} / 0{LOGIN_SCENES.length} · EST. 2026
                             </span>
                         </div>
-                        <div className="absolute inset-x-10 bottom-10 flex items-end justify-between gap-6 xl:inset-x-12 xl:bottom-12">
+                        <div className="absolute inset-x-10 bottom-10 z-20 flex items-end justify-between gap-6 xl:inset-x-12 xl:bottom-12">
                             <div className="max-w-lg">
                                 <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-light-green">
                                     Precisión operativa
