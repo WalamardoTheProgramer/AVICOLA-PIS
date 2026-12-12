@@ -139,7 +139,7 @@ export default function UnseenShowcaseGallery() {
                                     ease: [0.22, 1, 0.36, 1],
                                 }}
                                 whileHover={shouldReduceMotion ? undefined : { y: -4 }}
-                                className="group relative overflow-hidden rounded-t-[2rem] rounded-b-lg border border-ink/10 bg-obsidian text-white shadow-[0_20px_50px_-24px_rgba(22,22,21,0.5)]"
+                                className="group relative overflow-hidden rounded-t-[2rem] rounded-b-xl border border-ink/10 bg-white/78 text-ink shadow-[0_20px_50px_-28px_rgba(33,33,33,0.18)] backdrop-blur-md"
                             >
                                 {/* Cinematic Ken Burns Animated Photography Viewport */}
                                 <div className="relative aspect-[16/10] w-full overflow-hidden">
@@ -163,19 +163,19 @@ export default function UnseenShowcaseGallery() {
                                     />
                                     <div
                                         aria-hidden="true"
-                                        className="absolute inset-0 bg-gradient-to-t from-obsidian via-obsidian/25 to-obsidian/10 transition-opacity duration-500 group-hover:opacity-90"
+                                        className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent transition-opacity duration-500 group-hover:opacity-90"
                                     />
 
                                     {/* Top Index + Expand Button */}
                                     <div className="absolute inset-x-5 top-5 flex items-center justify-between">
-                                        <span className="rounded-full border border-white/20 bg-black/35 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-white/90 backdrop-blur-md">
+                                        <span className="rounded-full border border-white/25 bg-black/30 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-white backdrop-blur-md">
                                             {scene.index} · {scene.category}
                                         </span>
                                         <button
                                             type="button"
                                             onClick={() => setLightboxScene(scene)}
                                             aria-label={`Ampliar escena ${scene.title}`}
-                                            className="rounded-full border border-white/25 bg-black/35 px-3 py-1 text-[11px] font-semibold text-white/90 backdrop-blur-md transition hover:bg-white hover:text-ink"
+                                            className="rounded-full border border-white/30 bg-black/30 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-md transition hover:bg-white hover:text-ink"
                                         >
                                             Vista cine ↗
                                         </button>
@@ -194,14 +194,14 @@ export default function UnseenShowcaseGallery() {
                                     </div>
                                 </div>
 
-                                {/* Description & Direct Route Pill */}
-                                <div className="flex flex-col justify-between gap-4 border-t border-white/10 p-5 sm:flex-row sm:items-center sm:px-6">
-                                    <p className="max-w-md text-xs leading-5 text-white/70">
+                                {/* Clean Frosted Glass Description & Direct Route Pill */}
+                                <div className="flex flex-col justify-between gap-4 border-t border-ink/8 p-5 sm:flex-row sm:items-center sm:px-6">
+                                    <p className="max-w-md text-xs leading-5 text-ink/70">
                                         {scene.description}
                                     </p>
                                     <Link
                                         to={scene.route}
-                                        className="group/btn inline-flex shrink-0 items-center justify-center rounded-full bg-white px-4 py-2 text-xs font-semibold text-ink transition hover:bg-light-green"
+                                        className="group/btn inline-flex shrink-0 items-center justify-center rounded-full bg-ink px-4 py-2 text-xs font-semibold text-plaster transition hover:bg-olive hover:text-ink"
                                     >
                                         <span className="pill-roll-track">
                                             <span className="pill-roll-primary">

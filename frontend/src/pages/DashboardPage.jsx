@@ -12,9 +12,11 @@ import {
     YAxis,
 } from "recharts";
 import { motion } from "motion/react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import AppNavigation from "../components/AppNavigation.jsx";
+import AvicolaWorldExplorer from "../components/AvicolaWorldExplorer.jsx";
 import MascotGreeting from "../components/MascotGreeting.jsx";
+import UnseenShowcaseGallery from "../components/UnseenShowcaseGallery.jsx";
 import { cardClassName } from "../components/PageLayout.jsx";
 import { useSession } from "../context/SessionContext.jsx";
 import { api } from "../api.js";
@@ -106,6 +108,7 @@ function MetricCard({ label, value, detail }) {
 
 export default function DashboardPage() {
     const { user } = useSession();
+    const navigate = useNavigate();
     const [finca, setFinca] = useState(null);
     const [lots, setLots] = useState([]);
     const [selectedLotId, setSelectedLotId] = useState("");
@@ -808,6 +811,14 @@ export default function DashboardPage() {
                                     </ul>
                                 )}
                             </motion.section>
+
+                            <UnseenShowcaseGallery />
+
+                            <AvicolaWorldExplorer
+                                fincaNombre={finca?.nombre || "Gestión Avícola"}
+                                activeLots={activeLots}
+                                onNavigateRoute={(path) => navigate(path)}
+                            />
                         </>
                     )}
                 </div>
