@@ -49,7 +49,7 @@ docker compose exec -e "ADMIN_INITIAL_PASSWORD=$env:ADMIN_INITIAL_PASSWORD" api 
 Remove-Item Env:ADMIN_INITIAL_PASSWORD
 ```
 
-Luego inicia sesión con `admin@ejemplo.com` y la contraseña que escribiste. La creación del administrador se hace una sola vez por finca.
+Luego inicia sesión con `admin@ejemplo.com` y la contraseña que escribiste. Para crear administradores adicionales, agrega `--allow-additional` al comando; cada cuenta debe usar un correo único.
 
 ### Arranques posteriores y entrega
 
@@ -101,13 +101,13 @@ Cada usuario pertenece a una sola finca. El correo es unico globalmente y las co
 - `ADMINISTRADOR`: puede consultar la finca, gestionar las cuentas de trabajadores y usar los endpoints operativos disponibles.
 - `TRABAJADOR`: puede consultar la finca y registrar datos operativos; no puede gestionar usuarios.
 
-El primer administrador se crea desde la consola, no mediante un endpoint publico. Define `ADMIN_INITIAL_PASSWORD` en el entorno con una contrasena de al menos 12 caracteres y no mas de 72 bytes, y ejecuta:
+Los administradores se crean desde la consola, no mediante un endpoint publico. Define `ADMIN_INITIAL_PASSWORD` en el entorno con una contrasena de al menos 12 caracteres y no mas de 72 bytes, y ejecuta:
 
 ```text
 php bin/create-admin.php <finca_id> "<nombre>" <email>
 ```
 
-El comando comprueba que la finca exista y que aun no tenga administrador. El endpoint de gestion permite a un administrador crear, listar, activar y desactivar cuentas de trabajadores.
+El comando comprueba que la finca exista y que aun no tenga administrador. Para permitir administradores adicionales, agrega `--allow-additional` al final. El endpoint de gestion permite a un administrador crear, listar, activar y desactivar cuentas de trabajadores.
 
 ## Autenticacion web
 

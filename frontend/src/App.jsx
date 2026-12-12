@@ -25,6 +25,7 @@ import LotsPage from "./pages/LotsPage.jsx";
 import UsersPage from "./pages/UsersPage.jsx";
 import WeighingsPage from "./pages/WeighingsPage.jsx";
 import { SessionProvider, useSession } from "./context/SessionContext.jsx";
+import { JarvisProvider } from "./context/JarvisContext.jsx";
 
 function AppRoutes() {
     const { user } = useSession();
@@ -184,7 +185,9 @@ export default function App() {
                 }}
             />
             <SessionProvider>
-                <AppRoutes />
+                <JarvisProvider>
+                    <AppRoutes />
+                </JarvisProvider>
             </SessionProvider>
         </MotionConfig>
     );

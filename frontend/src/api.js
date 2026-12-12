@@ -109,4 +109,20 @@ export const api = {
       body: JSON.stringify(record),
     },
   ),
+  jarvisContext: (fincaId) => request(`/api/fincas/${fincaId}/jarvis-context`),
+  recommendations: (fincaId) => request(`/api/fincas/${fincaId}/recomendaciones-ia`),
+  createRecommendation: (fincaId, payload) => request(
+    `/api/fincas/${fincaId}/recomendaciones-ia`,
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    },
+  ),
+  toggleRecommendation: (fincaId, recId, applied) => request(
+    `/api/fincas/${fincaId}/recomendaciones-ia/${recId}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ aplicada_por_finca: applied }),
+    },
+  ),
 };

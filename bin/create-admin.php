@@ -12,8 +12,9 @@ if (is_file($projectRoot . '/.env')) {
     (new Dotenv())->loadEnv($projectRoot . '/.env');
 }
 
-if (PHP_SAPI !== 'cli' || $argc !== 4) {
-    fwrite(STDERR, "Uso: php bin/create-admin.php <finca_id> <nombre> <email>\n");
+if (PHP_SAPI !== 'cli' || ($argc !== 4 && $argc !== 5)
+    || ($argc === 5 && $argv[4] !== '--allow-additional')) {
+    fwrite(STDERR, "Uso: php bin/create-admin.php <finca_id> <nombre> <email> [--allow-additional]\n");
     exit(1);
 }
 
@@ -37,7 +38,7 @@ try {
     if (!$connection->fetchOne('SELECT finca_id FROM fincas WHERE finca_id = :id', ['id' => $fincaId])) {
         throw new RuntimeException('La finca indicada no existe.');
     }
-    if ((int) $connection->fetchOne(
+    if ($argc === 4 && (int) $connection->fetchOne(
         'SELECT count(*) FROM usuarios WHERE finca_id = :finca_id AND rol = :rol',
         ['finca_id' => $fincaId, 'rol' => 'ADMINISTRADOR'],
     ) > 0) {

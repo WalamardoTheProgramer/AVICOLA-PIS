@@ -8,6 +8,7 @@ use App\Api\AuthController;
 use App\Api\DailyRecordController;
 use App\Api\FincaController;
 use App\Api\IndicatorController;
+use App\Api\JarvisController;
 use App\Api\JsonResponse;
 use App\Api\LoteController;
 use App\Api\OperationalController;
@@ -344,6 +345,44 @@ try {
             $readJson(),
             (int) $user['usuario_id'],
         );
+    }
+
+    if ($method === 'GET' && preg_match('#^/api/fincas/(\d+)/jarvis-context$#', $path, $matches)) {
+        $fincaId = (int) $matches[1];
+        $connection = ConnectionFactory::create($databaseConfig);
+        $user = AuthContext::requireUser($connection);
+        AuthContext::requireFinca($user, $fincaId);
+
+        (new JarvisController($connection))->context($fincaId, $user);
+    }
+
+    if ($method === 'GET' && preg_match('#^/api/fincas/(\d+)/recomendaciones-ia$#', $path, $matches)) {
+        $fincaId = (int) $matches[1];
+        $connection = ConnectionFactory::create($databaseConfig);
+        $user = AuthContext::requireUser($connection);
+        AuthContext::requireFinca($user, $fincaId);
+
+        (new JarvisController($connection))->recommendations($fincaId);
+    }
+
+    if ($method === 'POST' && preg_match('#^/api/fincas/(\d+)/recomendaciones-ia$#', $path, $matches)) {
+        $fincaId = (int) $matches[1];
+        $connection = ConnectionFactory::create($databaseConfig);
+        $user = AuthContext::requireUser($connection);
+        AuthContext::requireFinca($user, $fincaId);
+        AuthContext::requireCsrf();
+
+        (new JarvisController($connection))->createRecommendation($fincaId, $readJson());
+    }
+
+    if ($method === 'PATCH' && preg_match('#^/api/fincas/(\d+)/recomendaciones-ia/(\d+)$#', $path, $matches)) {
+        $fincaId = (int) $matches[1];
+        $connection = ConnectionFactory::create($databaseConfig);
+        $user = AuthContext::requireUser($connection);
+        AuthContext::requireFinca($user, $fincaId);
+        AuthContext::requireCsrf();
+
+        (new JarvisController($connection))->toggleApplied($fincaId, (int) $matches[2], $readJson());
     }
 
     JsonResponse::send(['error' => 'Ruta no encontrada.'], 404);

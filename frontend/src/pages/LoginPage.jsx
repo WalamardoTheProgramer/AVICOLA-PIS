@@ -44,11 +44,18 @@ export default function LoginPage() {
                     className="flex flex-col px-6 py-8 sm:px-12 lg:px-16"
                 >
                     <header className="flex items-center gap-3">
-                        <img
+                        <motion.img
                             className="size-12 shrink-0 rounded-xl object-contain"
                             src={mascotLogo}
-                            alt=""
-                            aria-hidden="true"
+                            alt="Pollo JARVIS"
+                            style={{ imageRendering: "pixelated" }}
+                            animate={{ y: [0, -3, 0] }}
+                            transition={{
+                                duration: 3,
+                                repeat: Infinity,
+                                ease: "easeInOut",
+                            }}
+                            whileHover={{ scale: 1.12, rotate: -6 }}
                         />
                         <div>
                             <span className="block text-base font-bold leading-tight text-slate-900">

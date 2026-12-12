@@ -1,10 +1,13 @@
-import mascotImage from "../assets/images/mascota.png";
+import { useJarvis } from "../context/JarvisContext.jsx";
+import JarvisChickenAvatar from "./JarvisChickenAvatar.jsx";
 
 export default function MascotNote({ message, className = "" }) {
+    const { jarvisState, audioLevel, theme, setWidgetOpen } = useJarvis();
+
     return (
         <aside
-            aria-label="Consejo de la mascota"
-            className={`flex w-fit max-w-48 flex-col items-center ${className}`}
+            aria-label="Asistente Pollo JARVIS"
+            className={`flex w-fit max-w-52 flex-col items-center ${className}`}
         >
             <div className="relative w-fit">
                 <span
@@ -15,9 +18,13 @@ export default function MascotNote({ message, className = "" }) {
                     aria-hidden="true"
                     className="absolute -right-1 -top-1 size-6 rounded-full bg-white shadow-sm"
                 />
-                <p className="relative rounded-3xl bg-white px-4 py-2.5 text-center text-xs font-semibold leading-5 text-slate-900 shadow-sm">
+                <button
+                    type="button"
+                    onClick={() => setWidgetOpen(true)}
+                    className="relative rounded-3xl bg-white px-4 py-2.5 text-center text-xs font-semibold leading-5 text-slate-900 shadow-sm transition hover:bg-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-olive"
+                >
                     {message}
-                </p>
+                </button>
             </div>
             <div
                 aria-hidden="true"
@@ -26,11 +33,12 @@ export default function MascotNote({ message, className = "" }) {
                 <span className="size-1.5 rounded-full bg-white" />
                 <span className="size-1 rounded-full bg-white" />
             </div>
-            <img
-                src={mascotImage}
-                alt=""
-                aria-hidden="true"
-                className="size-14 object-contain sm:size-16"
+            <JarvisChickenAvatar
+                state={jarvisState}
+                audioLevel={audioLevel}
+                theme={theme}
+                size="sm"
+                onClick={() => setWidgetOpen(true)}
             />
         </aside>
     );

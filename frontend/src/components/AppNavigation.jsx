@@ -13,6 +13,7 @@ const navigationLinks = [
     { to: "/indicadores", label: "Indicadores" },
     { to: "/desviaciones", label: "Desviaciones" },
     { to: "/planes-accion", label: "Planes de acción" },
+    { to: "/asistente", label: "JARVIS IA" },
 ];
 
 function getNavigationLinkClass(isActive) {
