@@ -18,41 +18,24 @@ export default function MascotGreeting({ name }) {
               ? "Lo escucho, señor…"
               : jarvisState === "thinking"
                 ? "Procesando su orden…"
-                : `¡Hola, ${name}! Soy JARVIS. ¿Qué hacemos hoy?`;
+                : `Hola, ${name}. Soy JARVIS. ¿Qué analizamos hoy?`;
 
     return (
         <div className="flex flex-col items-center md:justify-center">
-            <div className="relative mx-auto w-fit max-w-52">
-                <span
-                    aria-hidden="true"
-                    className="absolute -left-2 top-1/2 size-8 -translate-y-1/2 rounded-full bg-white shadow-sm"
-                />
-                <span
-                    aria-hidden="true"
-                    className="absolute -right-1 -top-2 size-8 rounded-full bg-white shadow-sm"
-                />
-                <motion.button
-                    type="button"
-                    onClick={() => setWidgetOpen(true)}
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{
-                        duration: 0.32,
-                        delay: 0.12,
-                        ease: [0.22, 1, 0.36, 1],
-                    }}
-                    className="relative wrap-break-word rounded-3xl bg-white px-5 py-3 text-center text-sm font-semibold leading-5 text-slate-900 shadow-sm transition hover:bg-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-olive"
-                >
-                    {bubbleText}
-                </motion.button>
-            </div>
-            <div
-                aria-hidden="true"
-                className="flex h-5 flex-col items-center justify-center gap-0.5"
+            <motion.button
+                type="button"
+                onClick={() => setWidgetOpen(true)}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{
+                    duration: 0.36,
+                    delay: 0.1,
+                    ease: [0.22, 1, 0.36, 1],
+                }}
+                className="relative mb-3 max-w-56 wrap-break-word rounded-2xl border border-white/15 bg-white/10 px-4 py-2.5 text-center text-xs font-medium leading-5 text-white backdrop-blur-md transition hover:border-white/35 hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-green"
             >
-                <span className="size-2 rounded-full bg-white" />
-                <span className="size-1.5 rounded-full bg-white" />
-            </div>
+                {bubbleText}
+            </motion.button>
             <JarvisChickenAvatar
                 state={jarvisState}
                 audioLevel={audioLevel}

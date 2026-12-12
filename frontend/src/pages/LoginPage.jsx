@@ -32,58 +32,64 @@ export default function LoginPage() {
     }
 
     return (
-        <main className="min-h-screen bg-white">
-            <section className="grid min-h-screen w-full bg-white lg:grid-cols-2">
+        <main className="min-h-screen bg-plaster text-ink">
+            <section className="grid min-h-screen w-full lg:grid-cols-[1.02fr_0.98fr]">
+                {/* Left Editorial Gate */}
                 <motion.div
-                    initial={{ opacity: 0, y: 8 }}
+                    initial={{ opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{
-                        duration: 0.42,
-                        ease: [0.22, 1, 0.36, 1],
-                    }}
-                    className="flex flex-col px-6 py-8 sm:px-12 lg:px-16"
+                    transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
+                    className="flex flex-col justify-between px-6 py-8 sm:px-12 lg:px-16"
                 >
-                    <header className="flex items-center gap-3">
-                        <motion.img
-                            className="size-12 shrink-0 rounded-xl object-contain"
-                            src={mascotLogo}
-                            alt="Pollo JARVIS"
-                            style={{ imageRendering: "pixelated" }}
-                            animate={{ y: [0, -3, 0] }}
-                            transition={{
-                                duration: 3,
-                                repeat: Infinity,
-                                ease: "easeInOut",
-                            }}
-                            whileHover={{ scale: 1.12, rotate: -6 }}
-                        />
-                        <div>
-                            <span className="block text-base font-bold leading-tight text-slate-900">
-                                Gestión Avícola
-                            </span>
-                            <span className="text-xs text-slate-500">
-                                Control de finca
-                            </span>
+                    <header className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                            <motion.img
+                                className="size-11 shrink-0 rounded-2xl border border-ink/10 bg-white/70 p-1 object-contain"
+                                src={mascotLogo}
+                                alt="Pollo JARVIS"
+                                style={{ imageRendering: "pixelated" }}
+                                animate={{ y: [0, -2.5, 0] }}
+                                transition={{
+                                    duration: 3.2,
+                                    repeat: Infinity,
+                                    ease: "easeInOut",
+                                }}
+                                whileHover={{ scale: 1.1, rotate: -5 }}
+                            />
+                            <div className="flex items-baseline gap-1.5">
+                                <span className="text-base font-bold tracking-tight text-ink">
+                                    gestión
+                                </span>
+                                <span className="font-editorial text-xl text-ink">
+                                    avícola<sup className="ml-0.5 font-sans text-[10px] font-semibold not-italic">®</sup>
+                                </span>
+                            </div>
                         </div>
+                        <span className="hidden rounded-full border border-ink/15 bg-white/70 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-ink/60 sm:inline-block">
+                            JARVIS AI Ready
+                        </span>
                     </header>
 
                     <div className="mx-auto my-auto w-full max-w-md py-12">
-                        <p className="mb-3 text-xs font-bold uppercase tracking-[0.16em] text-olive">
-                            Portal de finca
+                        <p className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.22em] text-ink/60">
+                            <span className="size-1.5 rounded-full bg-olive" />
+                            00 · Portal de finca
                         </p>
-                        <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-                            Iniciar sesión
+                        <h1 className="mt-3 text-4xl font-bold tracking-tight text-ink sm:text-5xl sm:leading-[1.04]">
+                            Acceder al{" "}
+                            <span className="font-editorial font-normal text-ink/90">
+                                ecosistema
+                            </span>
                         </h1>
-                        <p className="mb-8 mt-3 max-w-sm text-base leading-7 text-slate-600">
-                            Accede para registrar la actividad de tu finca y
-                            consultar sus indicadores.
+                        <p className="mb-8 mt-4 max-w-sm text-sm leading-6 text-ink/65 sm:text-base">
+                            Registra la operación diaria, consulta curvas productivas y conversa con JARVIS en tiempo real.
                         </p>
 
                         <form className="grid gap-5" onSubmit={handleSubmit}>
-                            <label className="grid gap-2 text-sm font-medium text-slate-700">
+                            <label className="grid gap-1.5 text-xs font-bold uppercase tracking-[0.12em] text-ink/70">
                                 Correo electrónico
                                 <input
-                                    className="w-full rounded-lg border border-olive bg-white px-4 py-3 font-normal outline-none transition placeholder:text-slate-500 focus-visible:ring-2 focus-visible:ring-olive focus-visible:ring-offset-2"
+                                    className="min-h-12 w-full rounded-xl border border-ink/15 bg-white/90 px-4 py-3 text-sm font-normal normal-case tracking-normal text-ink outline-none transition placeholder:text-ink/40 focus:border-ink focus-visible:ring-2 focus-visible:ring-ink/15"
                                     name="email"
                                     type="email"
                                     autoComplete="username"
@@ -91,10 +97,10 @@ export default function LoginPage() {
                                     required
                                 />
                             </label>
-                            <label className="grid gap-2 text-sm font-medium text-slate-700">
+                            <label className="grid gap-1.5 text-xs font-bold uppercase tracking-[0.12em] text-ink/70">
                                 Contraseña
                                 <input
-                                    className="w-full rounded-lg border border-olive bg-white px-4 py-3 font-normal outline-none transition placeholder:text-slate-500 focus-visible:ring-2 focus-visible:ring-olive focus-visible:ring-offset-2"
+                                    className="min-h-12 w-full rounded-xl border border-ink/15 bg-white/90 px-4 py-3 text-sm font-normal normal-case tracking-normal text-ink outline-none transition placeholder:text-ink/40 focus:border-ink focus-visible:ring-2 focus-visible:ring-ink/15"
                                     name="password"
                                     type="password"
                                     autoComplete="current-password"
@@ -103,23 +109,33 @@ export default function LoginPage() {
                                 />
                             </label>
                             <motion.button
-                                className="mt-2 w-full rounded-lg bg-olive px-4 py-3 font-semibold text-slate-900 transition hover:bg-sage focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-olive disabled:cursor-not-allowed disabled:opacity-60"
+                                className="group mt-2 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-ink px-6 py-3.5 text-sm font-semibold text-plaster transition-all duration-300 hover:bg-olive hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-60"
                                 aria-busy={submitting}
                                 disabled={submitting}
                                 whileHover={submitting ? undefined : { scale: 1.01 }}
-                                whileTap={submitting ? undefined : { scale: 0.98 }}
-                                transition={{ duration: 0.16, ease: "easeOut" }}
+                                whileTap={submitting ? undefined : { scale: 0.985 }}
                             >
-                                {submitting ? "Ingresando..." : "Ingresar"}
+                                {submitting ? (
+                                    "Ingresando..."
+                                ) : (
+                                    <span className="pill-roll-track">
+                                        <span className="pill-roll-primary">
+                                            Ingresar <span aria-hidden="true">↘</span>
+                                        </span>
+                                        <span aria-hidden="true" className="pill-roll-clone">
+                                            Ingresar <span>↘</span>
+                                        </span>
+                                    </span>
+                                )}
                             </motion.button>
                         </form>
 
                         {error && (
                             <motion.p
-                                initial={{ opacity: 0, y: 5 }}
+                                initial={{ opacity: 0, y: 6 }}
                                 animate={{ opacity: 1, y: 0 }}
-                                transition={{ duration: 0.2, ease: "easeOut" }}
-                                className="mt-5 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+                                transition={{ duration: 0.22, ease: "easeOut" }}
+                                className="mt-5 rounded-2xl border border-red-200 bg-red-50/90 px-4 py-3 text-sm text-red-800"
                                 role="alert"
                             >
                                 {error}
@@ -127,29 +143,46 @@ export default function LoginPage() {
                         )}
                     </div>
 
-                    <footer className="text-sm text-slate-500">
-                        Acceso seguro para el equipo de tu finca
+                    <footer className="flex items-center justify-between border-t border-ink/10 pt-4 text-xs text-ink/55">
+                        <span>Acceso seguro para tu equipo avícola</span>
+                        <span className="font-mono text-[11px]">AVICOLA-PIS</span>
                     </footer>
                 </motion.div>
 
+                {/* Right Obsidian Architectural Frame */}
                 <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ duration: 0.65, delay: 0.08, ease: "easeOut" }}
-                    className="relative hidden min-h-80 overflow-hidden bg-slate-900 lg:block"
+                    initial={{ opacity: 0, scale: 1.02 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ duration: 0.72, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
+                    className="relative hidden min-h-80 overflow-hidden bg-obsidian p-5 lg:block"
                 >
-                    <img
-                        className="absolute inset-0 h-full w-full object-cover"
-                        src={loginImage}
-                        alt="Pollitos agrupados en un galpón avícola"
-                    />
-                    <div
-                        aria-hidden="true"
-                        className="absolute inset-0 bg-linear-to-t from-slate-950/75 via-slate-950/10 to-transparent"
-                    />
-                    <p className="absolute inset-x-10 bottom-10 max-w-md text-2xl font-semibold leading-snug text-white xl:inset-x-14 xl:bottom-14 xl:text-3xl">
-                        Cada lote, con su información en un solo lugar.
-                    </p>
+                    <div className="relative h-full w-full overflow-hidden rounded-[2rem] border border-white/10">
+                        <img
+                            className="absolute inset-0 h-full w-full object-cover opacity-90 transition-transform duration-700 hover:scale-[1.02]"
+                            src={loginImage}
+                            alt="Pollitos agrupados en un galpón avícola"
+                        />
+                        <div
+                            aria-hidden="true"
+                            className="absolute inset-0 bg-gradient-to-t from-obsidian/90 via-obsidian/25 to-obsidian/30"
+                        />
+                        <div className="absolute inset-x-10 top-8 flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.2em] text-white/75">
+                            <span>Sistema Zootécnico</span>
+                            <span>EST. 2026</span>
+                        </div>
+                        <div className="absolute inset-x-10 bottom-10 max-w-lg xl:inset-x-12 xl:bottom-12">
+                            <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-light-green">
+                                Precisión operativa
+                            </p>
+                            <p className="mt-2 text-3xl font-semibold leading-tight text-white xl:text-4xl">
+                                Cada lote, con su{" "}
+                                <span className="font-editorial text-4xl font-normal text-light-green xl:text-5xl">
+                                    información
+                                </span>{" "}
+                                en un solo lugar.
+                            </p>
+                        </div>
+                    </div>
                 </motion.div>
             </section>
         </main>

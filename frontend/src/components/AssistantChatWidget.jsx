@@ -122,10 +122,10 @@ export default function AssistantChatWidget() {
                                 transformOrigin: "bottom right",
                                 borderColor: palette.primary,
                             }}
-                            className="mb-3 flex h-[34rem] max-h-[calc(100dvh-7rem)] w-[calc(100vw-2rem)] max-w-md flex-col overflow-hidden rounded-3xl border-2 bg-white shadow-2xl shadow-slate-900/25 sm:w-[26rem]"
+                            className="mb-3 flex h-[34rem] max-h-[calc(100dvh-7rem)] w-[calc(100vw-2rem)] max-w-md flex-col overflow-hidden rounded-[1.75rem] border bg-plaster shadow-[0_28px_70px_-20px_rgba(22,22,21,0.45)] sm:w-[26rem]"
                         >
                             {/* JARVIS HUD Header */}
-                            <header className="bg-slate-950 px-4 py-3 text-white">
+                            <header className="bg-obsidian px-4 py-3.5 text-white">
                                 <div className="flex items-center justify-between gap-2">
                                     <div className="flex min-w-0 items-center gap-3">
                                         <JarvisChickenAvatar

@@ -12,7 +12,9 @@ import {
     MotionConfig,
 } from "motion/react";
 import { ReactLenis, useLenis } from "lenis/react";
+import ArchitecturalBackdrop from "./components/ArchitecturalBackdrop.jsx";
 import AssistantChatWidget from "./components/AssistantChatWidget.jsx";
+import CustomCursor from "./components/CustomCursor.jsx";
 import ActionPlansPage from "./pages/ActionPlansPage.jsx";
 import AssistantPage from "./pages/AssistantPage.jsx";
 import DailyRecordPage from "./pages/DailyRecordPage.jsx";
@@ -40,19 +42,22 @@ function AppRoutes() {
     }, [location.pathname, navigationType, lenis]);
 
     return (
-        <div>
-            <AnimatePresence mode="wait" initial={false}>
-                <motion.div
-                    key={location.pathname}
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{
-                        duration: 0.2,
-                        ease: [0.22, 1, 0.36, 1],
-                    }}
-                >
-                    <Routes location={location}>
+        <div className="relative min-h-screen bg-plaster text-ink">
+            <ArchitecturalBackdrop />
+            <CustomCursor />
+            <div className="relative z-10">
+                <AnimatePresence mode="wait" initial={false}>
+                    <motion.div
+                        key={location.pathname}
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -6 }}
+                        transition={{
+                            duration: 0.3,
+                            ease: [0.22, 1, 0.36, 1],
+                        }}
+                    >
+                        <Routes location={location}>
                         <Route
                             path="/login"
                             element={
@@ -162,8 +167,9 @@ function AppRoutes() {
                             }
                         />
                     </Routes>
-                </motion.div>
-            </AnimatePresence>
+                    </motion.div>
+                </AnimatePresence>
+            </div>
             {user && location.pathname !== "/asistente" && (
                 <AssistantChatWidget />
             )}

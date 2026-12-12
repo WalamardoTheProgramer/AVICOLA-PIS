@@ -260,7 +260,7 @@ export default function AssistantPage() {
                 {/* HERO HUD WITH ANIMATED CHICKEN */}
                 <section
                     style={{ borderColor: palette.primary }}
-                    className="relative overflow-hidden rounded-3xl border-2 bg-slate-950 p-6 text-white shadow-xl sm:p-8"
+                    className="relative overflow-hidden rounded-[2rem] border bg-obsidian p-6 text-white shadow-[0_24px_64px_-24px_rgba(22,22,21,0.6)] sm:p-9"
                 >
                     <div
                         style={{ background: palette.glow }}
@@ -341,7 +341,7 @@ export default function AssistantPage() {
                                                   color: "#0f172a",
                                               }
                                     }
-                                    className={`rounded-xl px-4 py-2.5 text-sm font-bold transition ${
+                                    className={`rounded-full px-5 py-2.5 text-sm font-bold transition ${
                                         liveMode
                                             ? "bg-red-500 text-white animate-pulse"
                                             : "hover:brightness-110"
@@ -356,21 +356,21 @@ export default function AssistantPage() {
                                     onClick={() =>
                                         isListening ? stopAllAudio() : startListening()
                                     }
-                                    className="rounded-xl border border-white/20 bg-white/5 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/15"
+                                    className="rounded-full border border-white/20 bg-white/5 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-white/15"
                                 >
                                     {isListening ? "Escuchando… (Detener)" : "Orden por Voz"}
                                 </button>
                                 <button
                                     type="button"
                                     onClick={() => setTtsEnabled(!ttsEnabled)}
-                                    className="rounded-xl border border-white/20 bg-white/5 px-3.5 py-2.5 text-sm font-semibold text-white transition hover:bg-white/15"
+                                    className="rounded-full border border-white/20 bg-white/5 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/15"
                                 >
                                     {ttsEnabled ? "Voz JARVIS: ON" : "Voz JARVIS: OFF"}
                                 </button>
                                 <button
                                     type="button"
                                     onClick={stopAllAudio}
-                                    className="rounded-xl border border-red-400/40 bg-red-500/15 px-3.5 py-2.5 text-sm font-semibold text-red-200 transition hover:bg-red-500/30"
+                                    className="rounded-full border border-red-400/40 bg-red-500/15 px-4 py-2.5 text-sm font-semibold text-red-200 transition hover:bg-red-500/30"
                                 >
                                     Detener Audio
                                 </button>
@@ -590,13 +590,15 @@ export default function AssistantPage() {
                     className="flex flex-wrap gap-2"
                 >
                     {[
-                        { id: "chat", label: "Chat y Voz Multimodal" },
+                        { id: "chat", num: "01", label: "Chat y Voz Multimodal" },
                         {
                             id: "tools",
+                            num: "02",
                             label: `Herramientas (${tools.length || 27})`,
                         },
                         {
                             id: "brain",
+                            num: "03",
                             label: "Memoria, Protocolos y Diagnósticos IA",
                         },
                     ].map((tab) => (
@@ -604,13 +606,16 @@ export default function AssistantPage() {
                             key={tab.id}
                             type="button"
                             onClick={() => setActiveTab(tab.id)}
-                            className={`rounded-xl px-4 py-2.5 text-sm font-bold transition ${
+                            className={`inline-flex items-baseline gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition-all ${
                                 activeTab === tab.id
-                                    ? "bg-slate-900 text-white shadow-sm"
-                                    : "border border-slate-200 bg-white text-slate-700 hover:bg-cream"
+                                    ? "bg-ink text-plaster shadow-sm"
+                                    : "border border-ink/15 bg-white/80 text-ink/75 hover:border-ink hover:text-ink"
                             }`}
                         >
-                            {tab.label}
+                            <span className="font-mono text-[10px] opacity-60">
+                                {tab.num}
+                            </span>
+                            <span>{tab.label}</span>
                         </button>
                     ))}
                 </nav>

@@ -15,6 +15,7 @@ import { motion } from "motion/react";
 import { Link } from "react-router-dom";
 import AppNavigation from "../components/AppNavigation.jsx";
 import MascotGreeting from "../components/MascotGreeting.jsx";
+import { cardClassName } from "../components/PageLayout.jsx";
 import { useSession } from "../context/SessionContext.jsx";
 import { api } from "../api.js";
 
@@ -29,17 +30,17 @@ const dateFormatter = new Intl.DateTimeFormat("es-CO", {
     year: "numeric",
 });
 const revealItem = {
-    hidden: { opacity: 0, y: 12 },
+    hidden: { opacity: 0, y: 14 },
     visible: {
         opacity: 1,
         y: 0,
-        transition: { duration: 0.38, ease: [0.22, 1, 0.36, 1] },
+        transition: { duration: 0.42, ease: [0.22, 1, 0.36, 1] },
     },
 };
 const staggerItems = {
     hidden: {},
     visible: {
-        transition: { delayChildren: 0.04, staggerChildren: 0.08 },
+        transition: { delayChildren: 0.04, staggerChildren: 0.07 },
     },
 };
 
@@ -60,38 +61,45 @@ function formatDate(value) {
     return dateFormatter.format(new Date(`${value}T00:00:00`));
 }
 
-function StatCard({ label, value, detail, marker }) {
+function StatCard({ index, label, value, detail, marker }) {
     return (
         <motion.article
             variants={revealItem}
-            whileHover={{ y: -3 }}
-            transition={{ duration: 0.18, ease: "easeOut" }}
-            className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm shadow-slate-900/3"
+            whileHover={{ y: -4 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            className={`${cardClassName} group p-6 transition-colors hover:border-ink/25`}
         >
             <div className="flex items-start justify-between gap-3">
-                <p className="text-sm font-semibold text-slate-500">{label}</p>
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-cream text-xs font-bold tracking-wide text-[#566545]">
+                <div className="flex items-baseline gap-2">
+                    <span className="font-mono text-[11px] font-semibold text-ink/40">
+                        {index}
+                    </span>
+                    <p className="text-xs font-bold uppercase tracking-[0.14em] text-ink/65">
+                        {label}
+                    </p>
+                </div>
+                <span className="rounded-full border border-ink/12 bg-cream px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-ink/70">
                     {marker}
                 </span>
             </div>
-            <p className="mt-4 text-3xl font-bold tracking-tight text-slate-900">
+            <p className="mt-5 text-4xl font-bold tracking-tight text-ink">
                 {value}
             </p>
-            <p className="mt-1 text-sm text-slate-500">{detail}</p>
+            <p className="mt-1.5 text-xs font-medium text-ink/55">{detail}</p>
         </motion.article>
     );
 }
 
 function MetricCard({ label, value, detail }) {
     return (
-        <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
-            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+        <div className="rounded-2xl border border-ink/10 bg-plaster/70 p-4 transition-colors hover:border-ink/25">
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink/55">
                 {label}
             </p>
-            <p className="mt-2 text-xl font-bold tracking-tight text-slate-900">
+            <p className="mt-2 text-2xl font-bold tracking-tight text-ink">
                 {value}
             </p>
-            <p className="mt-1 text-xs text-slate-500">{detail}</p>
+            <p className="mt-1 text-xs text-ink/55">{detail}</p>
         </div>
     );
 }
@@ -207,59 +215,67 @@ export default function DashboardPage() {
     return (
         <>
             <AppNavigation />
-            <main className="bg-cream/25 px-4 py-7 sm:px-6 sm:py-9 lg:px-8">
+            <main className="px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
                 <div className="mx-auto max-w-7xl space-y-7">
+                    {/* Obsidian Editorial Hero Banner */}
                     <motion.section
-                        initial={{ opacity: 0, y: 12 }}
+                        initial={{ opacity: 0, y: 14 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{
-                            duration: 0.45,
+                            duration: 0.48,
                             ease: [0.22, 1, 0.36, 1],
                         }}
-                        className="relative isolate overflow-hidden rounded-3xl bg-slate-900 px-6 py-7 text-white shadow-lg shadow-olive/10 sm:px-9 sm:py-9"
+                        className="relative isolate overflow-hidden rounded-[2rem] border border-white/10 bg-obsidian px-6 py-8 text-white shadow-[0_24px_64px_-24px_rgba(22,22,21,0.6)] sm:px-10 sm:py-11"
                     >
-                        <div className="pointer-events-none absolute -right-16 -top-28 -z-10 size-80 rounded-full bg-light-green/15 blur-3xl" />
-                        <div className="pointer-events-none absolute -bottom-36 right-1/3 -z-10 size-64 rounded-full bg-olive/25 blur-3xl" />
-                        <div className="relative grid gap-6 md:grid-cols-[minmax(0,1fr)_13rem] md:items-center">
+                        <div className="pointer-events-none absolute -right-20 -top-28 -z-10 size-80 rounded-full bg-light-green/15 blur-3xl" />
+                        <div className="pointer-events-none absolute -bottom-36 left-1/3 -z-10 size-72 rounded-full bg-olive/20 blur-3xl" />
+
+                        <div className="relative grid gap-8 md:grid-cols-[minmax(0,1fr)_14rem] md:items-center">
                             <div className="min-w-0 max-w-2xl">
-                                <p className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-light-green">
-                                    <span className="size-2 rounded-full bg-light-green" />
-                                    {displayDate} · Panel de seguimiento
+                                <p className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/5 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-light-green">
+                                    <span className="size-1.5 rounded-full bg-light-green animate-pulse" />
+                                    {displayDate} · Panel central
                                 </p>
-                                <h1 className="wrap-break-word text-3xl font-bold tracking-tight sm:text-4xl">
-                                    Resumen de tu finca
+                                <h1 className="wrap-break-word text-4xl font-bold tracking-tight sm:text-5xl sm:leading-[1.03]">
+                                    Resumen de{" "}
+                                    <span className="font-editorial font-normal text-light-green">
+                                        tu finca
+                                    </span>
                                 </h1>
-                                <p className="mt-3 max-w-xl text-sm leading-6 text-white/75 sm:text-base">
-                                    Revisa el estado de tus lotes y mantén al día
-                                    los registros de producción.
+                                <p className="mt-4 max-w-xl text-sm leading-6 text-white/70 sm:text-base">
+                                    Supervisa el desempeño de tus lotes frente a la curva estándar y ejecuta diagnósticos instantáneos con JARVIS.
                                 </p>
-                                <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                                    <span className="font-semibold text-white">
+
+                                <div className="mt-5 flex flex-wrap items-center gap-2 text-xs">
+                                    <span className="rounded-full border border-white/15 bg-white/8 px-3 py-1 font-semibold text-white">
                                         {finca?.nombre ?? "Cargando finca..."}
                                     </span>
                                     {finca?.zona_region && (
-                                        <>
-                                            <span className="hidden text-white/40 sm:inline">
-                                                /
-                                            </span>
-                                            <span className="text-white/65">
-                                                {finca.zona_region}
-                                            </span>
-                                        </>
+                                        <span className="rounded-full border border-white/10 px-3 py-1 text-white/65">
+                                            {finca.zona_region}
+                                        </span>
                                     )}
                                 </div>
-                                <div className="mt-6 flex flex-wrap gap-3">
+
+                                <div className="mt-7 flex flex-wrap gap-3">
                                     <Link
                                         to="/registro-diario"
-                                        className="inline-flex min-h-11 items-center justify-center rounded-xl bg-olive px-4 py-2.5 text-sm font-semibold text-slate-900 transition hover:bg-sage focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
+                                        className="group inline-flex min-h-11 items-center justify-center rounded-full bg-white px-6 py-2.5 text-sm font-semibold text-ink transition hover:bg-light-green focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-obsidian"
                                     >
-                                        Registrar actividad
+                                        <span className="pill-roll-track">
+                                            <span className="pill-roll-primary">
+                                                Registrar actividad <span aria-hidden="true">↘</span>
+                                            </span>
+                                            <span aria-hidden="true" className="pill-roll-clone">
+                                                Registrar actividad <span>↘</span>
+                                            </span>
+                                        </span>
                                     </Link>
                                     <Link
                                         to="/lotes"
-                                        className="inline-flex min-h-11 items-center justify-center rounded-xl border border-white/25 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                                        className="group inline-flex min-h-11 items-center justify-center rounded-full border border-white/25 px-6 py-2.5 text-sm font-semibold text-white transition hover:border-white hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                                     >
-                                        Gestionar lotes
+                                        <span>Gestionar lotes ↘</span>
                                     </Link>
                                 </div>
                             </div>
@@ -279,7 +295,7 @@ export default function DashboardPage() {
                     {loading ? (
                         <p
                             role="status"
-                            className="rounded-2xl border border-slate-200 bg-white px-5 py-6 text-sm text-slate-600"
+                            className={`${cardClassName} px-6 py-8 text-sm text-ink/60`}
                         >
                             Cargando datos de la finca...
                         </p>
@@ -294,22 +310,25 @@ export default function DashboardPage() {
                                 className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
                             >
                                 <StatCard
+                                    index="01"
                                     label="Lotes activos"
                                     value={numberFormatter.format(activeLots.length)}
                                     detail="En operación actualmente"
-                                    marker="LOTES"
+                                    marker="ACTIVOS"
                                 />
                                 <StatCard
+                                    index="02"
                                     label="Población actual"
                                     value={numberFormatter.format(currentPopulation)}
-                                    detail="Aves en lotes activos"
+                                    detail="Aves vivas en galpones"
                                     marker="AVES"
                                 />
                                 <StatCard
+                                    index="03"
                                     label="Lotes cerrados"
                                     value={numberFormatter.format(closedLots.length)}
-                                    detail="Historial de producción"
-                                    marker="HIST."
+                                    detail="Historial productivo"
+                                    marker="HISTORIAL"
                                 />
                             </motion.section>
 
@@ -323,25 +342,28 @@ export default function DashboardPage() {
                                 <motion.article
                                     variants={revealItem}
                                     whileHover={{ y: -2 }}
-                                    transition={{ duration: 0.18, ease: "easeOut" }}
-                                    className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm shadow-slate-900/3 lg:col-span-3 sm:p-6"
+                                    transition={{ duration: 0.2, ease: "easeOut" }}
+                                    className={`${cardClassName} min-w-0 p-6 lg:col-span-3`}
                                 >
                                     <div className="flex flex-wrap items-start justify-between gap-3">
                                         <div>
-                                            <h2 className="text-lg font-bold tracking-tight text-slate-900">
-                                                Población por lote
+                                            <h2 className="text-xl font-bold tracking-tight text-ink">
+                                                Población por{" "}
+                                                <span className="font-editorial font-normal">
+                                                    lote
+                                                </span>
                                             </h2>
-                                            <p className="mt-1 text-sm text-slate-500">
+                                            <p className="mt-1 text-xs text-ink/55">
                                                 Aves registradas en cada lote activo
                                             </p>
                                         </div>
-                                        <span className="rounded-full bg-cream px-3 py-1 text-xs font-semibold text-slate-700">
+                                        <span className="rounded-full border border-ink/12 bg-cream px-3 py-1 text-xs font-semibold text-ink">
                                             {activeLots.length} activos
                                         </span>
                                     </div>
 
                                     {chartData.length > 0 ? (
-                                        <div className="mt-5 h-64 min-w-0">
+                                        <div className="mt-6 h-64 min-w-0">
                                             <ResponsiveContainer width="100%" height="100%">
                                                 <BarChart
                                                     data={chartData}
@@ -354,14 +376,14 @@ export default function DashboardPage() {
                                                 >
                                                     <CartesianGrid
                                                         vertical={false}
-                                                        stroke="#e8eadf"
+                                                        stroke="#e5ded4"
                                                     />
                                                     <XAxis
                                                         dataKey="name"
                                                         axisLine={false}
                                                         tickLine={false}
                                                         tick={{
-                                                            fill: "#64748b",
+                                                            fill: "#57534e",
                                                             fontSize: 12,
                                                         }}
                                                         dy={8}
@@ -370,7 +392,7 @@ export default function DashboardPage() {
                                                         axisLine={false}
                                                         tickLine={false}
                                                         tick={{
-                                                            fill: "#64748b",
+                                                            fill: "#57534e",
                                                             fontSize: 12,
                                                         }}
                                                         tickFormatter={(value) =>
@@ -382,44 +404,45 @@ export default function DashboardPage() {
                                                     />
                                                     <Tooltip
                                                         cursor={{
-                                                            fill: "#f6f0d7",
-                                                            fillOpacity: 0.45,
+                                                            fill: "#efe8df",
+                                                            fillOpacity: 0.65,
                                                         }}
                                                         formatter={(value) => [
                                                             `${numberFormatter.format(Number(value))} aves`,
                                                             "Población",
                                                         ]}
                                                         contentStyle={{
-                                                            border: "1px solid #e2e8f0",
-                                                            borderRadius: "12px",
-                                                            boxShadow:
-                                                                "0 8px 24px rgba(15, 23, 42, 0.08)",
+                                                            backgroundColor: "#161615",
+                                                            color: "#F4EFEA",
+                                                            border: "1px solid rgba(255,255,255,0.12)",
+                                                            borderRadius: "14px",
                                                         }}
+                                                        itemStyle={{ color: "#C5D89D" }}
+                                                        labelStyle={{ color: "#ffffff", fontWeight: 700 }}
                                                     />
                                                     <Bar
                                                         dataKey="population"
-                                                        fill="#89986D"
-                                                        radius={[8, 8, 0, 0]}
+                                                        fill="#212121"
+                                                        radius={[10, 10, 0, 0]}
                                                         maxBarSize={56}
                                                     />
                                                 </BarChart>
                                             </ResponsiveContainer>
                                         </div>
                                     ) : (
-                                        <div className="mt-5 grid min-h-64 place-items-center rounded-xl bg-slate-50 px-6 text-center">
+                                        <div className="mt-5 grid min-h-64 place-items-center rounded-2xl bg-plaster/70 px-6 text-center">
                                             <div>
-                                                <p className="font-semibold text-slate-800">
+                                                <p className="font-semibold text-ink">
                                                     Aún no hay lotes activos
                                                 </p>
-                                                <p className="mt-1 text-sm text-slate-500">
-                                                    Crea o activa un lote para ver su
-                                                    población aquí.
+                                                <p className="mt-1 text-sm text-ink/60">
+                                                    Crea o activa un lote para ver su población aquí.
                                                 </p>
                                                 <Link
                                                     to="/lotes"
-                                                    className="mt-4 inline-flex rounded-lg px-3 py-2 text-sm font-bold text-[#566545] underline underline-offset-4 hover:text-slate-900"
+                                                    className="mt-4 inline-flex rounded-full border border-ink/20 px-4 py-1.5 text-xs font-bold text-ink hover:bg-ink hover:text-plaster"
                                                 >
-                                                    Ir a lotes
+                                                    Ir a lotes ↘
                                                 </Link>
                                             </div>
                                         </div>
@@ -429,15 +452,18 @@ export default function DashboardPage() {
                                 <motion.article
                                     variants={revealItem}
                                     whileHover={{ y: -2 }}
-                                    transition={{ duration: 0.18, ease: "easeOut" }}
-                                    className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm shadow-slate-900/3 lg:col-span-2 sm:p-6"
+                                    transition={{ duration: 0.2, ease: "easeOut" }}
+                                    className={`${cardClassName} min-w-0 p-6 lg:col-span-2`}
                                 >
                                     <div className="flex flex-wrap items-start justify-between gap-3">
                                         <div>
-                                            <h2 className="text-lg font-bold tracking-tight text-slate-900">
-                                                Indicadores recientes
+                                            <h2 className="text-xl font-bold tracking-tight text-ink">
+                                                Indicadores{" "}
+                                                <span className="font-editorial font-normal">
+                                                    recientes
+                                                </span>
                                             </h2>
-                                            <p className="mt-1 text-sm text-slate-500">
+                                            <p className="mt-1 text-xs text-ink/55">
                                                 Último dato disponible del lote
                                             </p>
                                         </div>
@@ -453,7 +479,7 @@ export default function DashboardPage() {
                                                 onChange={(event) =>
                                                     setSelectedLotId(event.target.value)
                                                 }
-                                                className="max-w-36 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 outline-none transition focus:border-olive focus:ring-2 focus:ring-olive/20"
+                                                className="max-w-36 rounded-full border border-ink/15 bg-white px-3.5 py-1.5 text-xs font-semibold text-ink outline-none transition focus:border-ink"
                                             >
                                                 {activeLots.map((lot) => (
                                                     <option
@@ -468,23 +494,22 @@ export default function DashboardPage() {
                                     </div>
 
                                     {activeLots.length === 0 ? (
-                                        <div className="mt-5 grid min-h-64 place-items-center rounded-xl bg-slate-50 px-6 text-center">
-                                            <p className="text-sm leading-6 text-slate-600">
-                                                Los indicadores aparecerán cuando
-                                                haya un lote activo.
+                                        <div className="mt-5 grid min-h-64 place-items-center rounded-2xl bg-plaster/70 px-6 text-center">
+                                            <p className="text-sm leading-6 text-ink/60">
+                                                Los indicadores aparecerán cuando haya un lote activo.
                                             </p>
                                         </div>
                                     ) : indicatorLoading ? (
                                         <p
                                             role="status"
-                                            className="mt-5 grid min-h-64 place-items-center rounded-xl bg-slate-50 text-sm text-slate-500"
+                                            className="mt-5 grid min-h-64 place-items-center rounded-2xl bg-plaster/70 text-sm text-ink/55"
                                         >
                                             Consultando indicadores...
                                         </p>
                                     ) : indicatorError ? (
                                         <p
                                             role="alert"
-                                            className="mt-5 grid min-h-64 place-items-center rounded-xl bg-red-50 px-5 text-center text-sm text-red-800"
+                                            className="mt-5 grid min-h-64 place-items-center rounded-2xl bg-red-50 px-5 text-center text-sm text-red-800"
                                         >
                                             No se pudieron cargar los indicadores:{" "}
                                             {indicatorError}
@@ -516,10 +541,10 @@ export default function DashboardPage() {
                                             />
                                             <Link
                                                 to="/desviaciones"
-                                                className="mt-1 inline-flex items-center gap-1 text-sm font-bold text-[#566545] underline underline-offset-4 transition hover:text-slate-900"
+                                                className="mt-1 inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.14em] text-ink underline decoration-ink/30 underline-offset-4 transition hover:decoration-ink"
                                             >
                                                 Revisar desviaciones
-                                                <span aria-hidden="true">→</span>
+                                                <span aria-hidden="true">↘</span>
                                             </Link>
                                         </div>
                                     )}
@@ -535,64 +560,67 @@ export default function DashboardPage() {
                             >
                                 <motion.article
                                     variants={revealItem}
-                                    className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm shadow-slate-900/3 sm:p-6"
+                                    className={`${cardClassName} min-w-0 p-6`}
                                 >
                                     <div className="flex flex-wrap items-start justify-between gap-3">
                                         <div>
-                                            <h2 className="text-lg font-bold tracking-tight text-slate-900">
-                                                Evolución del peso
+                                            <h2 className="text-xl font-bold tracking-tight text-ink">
+                                                Evolución del{" "}
+                                                <span className="font-editorial font-normal">
+                                                    peso
+                                                </span>
                                             </h2>
-                                            <p className="mt-1 text-sm text-slate-500">
+                                            <p className="mt-1 text-xs text-ink/55">
                                                 Peso promedio registrado frente a la curva estándar
                                             </p>
                                         </div>
                                         {weightChartData.length > 0 && (
-                                            <span className="rounded-full bg-cream px-3 py-1 text-xs font-semibold text-slate-700">
+                                            <span className="rounded-full border border-ink/12 bg-cream px-3 py-1 text-xs font-semibold text-ink">
                                                 Últimos {weightChartData.length} pesajes
                                             </span>
                                         )}
                                     </div>
 
                                     {activeLots.length === 0 ? (
-                                        <div className="mt-5 grid min-h-64 place-items-center rounded-xl bg-slate-50 px-6 text-center">
-                                            <p className="text-sm leading-6 text-slate-600">
+                                        <div className="mt-5 grid min-h-64 place-items-center rounded-2xl bg-plaster/70 px-6 text-center">
+                                            <p className="text-sm leading-6 text-ink/60">
                                                 Activa un lote para consultar su evolución de peso.
                                             </p>
                                         </div>
                                     ) : indicatorLoading ? (
                                         <p
                                             role="status"
-                                            className="mt-5 grid min-h-64 place-items-center rounded-xl bg-slate-50 text-sm text-slate-500"
+                                            className="mt-5 grid min-h-64 place-items-center rounded-2xl bg-plaster/70 text-sm text-ink/55"
                                         >
                                             Cargando historial de pesajes...
                                         </p>
                                     ) : indicatorError ? (
                                         <p
                                             role="alert"
-                                            className="mt-5 grid min-h-64 place-items-center rounded-xl bg-red-50 px-5 text-center text-sm text-red-800"
+                                            className="mt-5 grid min-h-64 place-items-center rounded-2xl bg-red-50 px-5 text-center text-sm text-red-800"
                                         >
                                             No se pudo cargar el historial: {indicatorError}
                                         </p>
                                     ) : weightChartData.length === 0 ? (
-                                        <div className="mt-5 grid min-h-64 place-items-center rounded-xl bg-slate-50 px-6 text-center">
+                                        <div className="mt-5 grid min-h-64 place-items-center rounded-2xl bg-plaster/70 px-6 text-center">
                                             <div>
-                                                <p className="font-semibold text-slate-800">
+                                                <p className="font-semibold text-ink">
                                                     Aún no hay pesajes registrados
                                                 </p>
-                                                <p className="mt-1 text-sm text-slate-500">
+                                                <p className="mt-1 text-sm text-ink/60">
                                                     Registra un pesaje semanal para iniciar la comparación con la curva estándar.
                                                 </p>
                                                 <Link
                                                     to="/pesajes"
                                                     state={{ lotId: selectedLotId }}
-                                                    className="mt-4 inline-flex rounded-lg px-3 py-2 text-sm font-bold text-[#566545] underline underline-offset-4 hover:text-slate-900"
+                                                    className="mt-4 inline-flex rounded-full border border-ink/20 px-4 py-1.5 text-xs font-bold text-ink hover:bg-ink hover:text-plaster"
                                                 >
-                                                    Ir a pesajes
+                                                    Ir a pesajes ↘
                                                 </Link>
                                             </div>
                                         </div>
                                     ) : (
-                                        <div className="mt-5 h-72 min-w-0">
+                                        <div className="mt-6 h-72 min-w-0">
                                             <ResponsiveContainer width="100%" height="100%">
                                                 <LineChart
                                                     data={weightChartData}
@@ -605,14 +633,14 @@ export default function DashboardPage() {
                                                 >
                                                     <CartesianGrid
                                                         vertical={false}
-                                                        stroke="#e8eadf"
+                                                        stroke="#e5ded4"
                                                     />
                                                     <XAxis
                                                         dataKey="edad_lote_dias"
                                                         axisLine={false}
                                                         tickLine={false}
                                                         tick={{
-                                                            fill: "#64748b",
+                                                            fill: "#57534e",
                                                             fontSize: 12,
                                                         }}
                                                         tickFormatter={(value) => `${value} d`}
@@ -622,7 +650,7 @@ export default function DashboardPage() {
                                                         axisLine={false}
                                                         tickLine={false}
                                                         tick={{
-                                                            fill: "#64748b",
+                                                            fill: "#57534e",
                                                             fontSize: 12,
                                                         }}
                                                         tickFormatter={(value) =>
@@ -643,18 +671,19 @@ export default function DashboardPage() {
                                                             name,
                                                         ]}
                                                         contentStyle={{
-                                                            border: "1px solid #e2e8f0",
-                                                            borderRadius: "12px",
-                                                            boxShadow:
-                                                                "0 8px 24px rgba(15, 23, 42, 0.08)",
+                                                            backgroundColor: "#161615",
+                                                            color: "#F4EFEA",
+                                                            border: "1px solid rgba(255,255,255,0.12)",
+                                                            borderRadius: "14px",
                                                         }}
+                                                        labelStyle={{ color: "#ffffff", fontWeight: 700 }}
                                                     />
                                                     <Legend />
                                                     <Line
                                                         type="monotone"
                                                         dataKey="peso_esperado_g"
                                                         name="Peso esperado"
-                                                        stroke="#94a3b8"
+                                                        stroke="#9a958d"
                                                         strokeDasharray="5 5"
                                                         strokeWidth={2}
                                                         dot={false}
@@ -664,10 +693,10 @@ export default function DashboardPage() {
                                                         type="monotone"
                                                         dataKey="peso_promedio_g"
                                                         name="Peso promedio"
-                                                        stroke="#566545"
+                                                        stroke="#212121"
                                                         strokeWidth={2.5}
-                                                        activeDot={{ r: 5 }}
-                                                        dot={{ r: 3 }}
+                                                        activeDot={{ r: 5, fill: "#7D8E60" }}
+                                                        dot={{ r: 3, fill: "#212121" }}
                                                         connectNulls={false}
                                                     />
                                                 </LineChart>
@@ -682,83 +711,82 @@ export default function DashboardPage() {
                                 whileInView={{ opacity: 1, y: 0 }}
                                 viewport={{ once: true, amount: 0.1 }}
                                 transition={{
-                                    duration: 0.4,
+                                    duration: 0.42,
                                     ease: [0.22, 1, 0.36, 1],
                                 }}
-                                className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm shadow-slate-900/3"
+                                className={`${cardClassName} overflow-hidden`}
                             >
-                                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-5 sm:px-6">
+                                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 px-6 py-5">
                                     <div>
-                                        <h2 className="text-lg font-bold tracking-tight text-slate-900">
-                                            Lotes recientes
+                                        <h2 className="text-xl font-bold tracking-tight text-ink">
+                                            Lotes{" "}
+                                            <span className="font-editorial font-normal">
+                                                recientes
+                                            </span>
                                         </h2>
-                                        <p className="mt-1 text-sm text-slate-500">
-                                            Consulta el estado y la población de tus
-                                            últimos lotes.
+                                        <p className="mt-1 text-xs text-ink/55">
+                                            Estado y población de tus últimos ciclos productivos
                                         </p>
                                     </div>
                                     <Link
                                         to="/lotes"
-                                        className="rounded-lg px-3 py-2 text-sm font-bold text-[#566545] transition hover:bg-cream hover:text-slate-900"
+                                        className="rounded-full border border-ink/15 px-4 py-1.5 text-xs font-bold text-ink transition hover:bg-ink hover:text-plaster"
                                     >
-                                        Ver todos
+                                        Ver todos ↘
                                     </Link>
                                 </div>
 
                                 {recentLots.length === 0 ? (
-                                    <div className="px-5 py-10 text-center sm:px-6">
-                                        <p className="font-semibold text-slate-800">
+                                    <div className="px-6 py-10 text-center">
+                                        <p className="font-semibold text-ink">
                                             Todavía no hay lotes registrados
                                         </p>
-                                        <p className="mt-1 text-sm text-slate-500">
-                                            Crea el primer lote para iniciar el
-                                            seguimiento de tu finca.
+                                        <p className="mt-1 text-sm text-ink/60">
+                                            Crea el primer lote para iniciar el seguimiento de tu finca.
                                         </p>
                                         <Link
                                             to="/lotes"
-                                            className="mt-4 inline-flex rounded-xl bg-[#566545] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#455237]"
+                                            className="mt-4 inline-flex rounded-full bg-ink px-5 py-2.5 text-xs font-bold text-plaster transition hover:bg-olive hover:text-ink"
                                         >
-                                            Crear lote
+                                            Crear lote ↘
                                         </Link>
                                     </div>
                                 ) : (
-                                    <ul className="divide-y divide-slate-100">
+                                    <ul className="divide-y divide-ink/8">
                                         {recentLots.map((lot) => (
                                             <li
-                                                className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6"
+                                                className="flex flex-col gap-3 px-6 py-4 transition-colors hover:bg-plaster/40 sm:flex-row sm:items-center sm:justify-between"
                                                 key={`${lot.finca_id}-${lot.lote_id}`}
                                             >
-                                                <div className="flex min-w-0 items-center gap-3">
-                                                    <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-cream text-xs font-bold text-[#566545]">
+                                                <div className="flex min-w-0 items-center gap-3.5">
+                                                    <span className="grid size-11 shrink-0 place-items-center rounded-full border border-ink/12 bg-cream font-mono text-xs font-bold text-ink">
                                                         #{lot.lote_id}
                                                     </span>
                                                     <div className="min-w-0">
-                                                        <p className="truncate font-bold text-slate-900">
+                                                        <p className="truncate font-bold text-ink">
                                                             Lote {lot.lote_id}
-                                                            <span className="font-medium text-slate-500">
+                                                            <span className="font-normal text-ink/55">
                                                                 {" "}
-                                                                · Galpón{" "}
-                                                                {lot.galpon_id}
+                                                                · Galpón {lot.galpon_id}
                                                             </span>
                                                         </p>
-                                                        <p className="mt-1 text-xs text-slate-500">
-                                                            Ingreso{" "}
-                                                            {formatDate(lot.fecha_ingreso)}
+                                                        <p className="mt-0.5 text-xs text-ink/55">
+                                                            Ingreso {formatDate(lot.fecha_ingreso)}
                                                         </p>
                                                     </div>
                                                 </div>
                                                 <div className="flex items-center justify-between gap-4 sm:justify-end">
-                                                    <span className="text-sm font-semibold text-slate-700">
+                                                    <span className="text-sm font-semibold text-ink/80">
                                                         {numberFormatter.format(
                                                             Number(lot.poblacion_actual ?? 0),
                                                         )}{" "}
                                                         aves
                                                     </span>
                                                     <span
-                                                        className={`rounded-full px-3 py-1 text-xs font-bold ${
+                                                        className={`rounded-full border px-3 py-1 text-[11px] font-bold ${
                                                             lot.estado === "ACTIVO"
-                                                                ? "bg-emerald-50 text-emerald-800"
-                                                                : "bg-slate-100 text-slate-600"
+                                                                ? "border-emerald-300 bg-emerald-50 text-emerald-900"
+                                                                : "border-ink/15 bg-sand/50 text-ink/70"
                                                         }`}
                                                     >
                                                         {lot.estado === "ACTIVO"
@@ -771,9 +799,9 @@ export default function DashboardPage() {
                                                             state={{
                                                                 lotId: lot.lote_id,
                                                             }}
-                                                            className="text-sm font-bold text-[#566545] underline underline-offset-4 hover:text-slate-900"
+                                                            className="text-xs font-bold uppercase tracking-wider text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink"
                                                         >
-                                                            Registrar
+                                                            Registrar ↘
                                                         </Link>
                                                     )}
                                                 </div>

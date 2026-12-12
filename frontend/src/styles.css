@@ -10,18 +10,95 @@
 
 @theme {
   --font-sans: "Satoshi", ui-sans-serif, system-ui, sans-serif;
-  --color-cream: #F6F0D7;
+  --font-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --color-plaster: #F4EFEA;
+  --color-cream: #EFE8DF;
+  --color-sand: #E6DDD2;
+  --color-obsidian: #161615;
+  --color-charcoal: #222220;
+  --color-ink: #212121;
   --color-light-green: #C5D89D;
   --color-sage: #9CAB84;
-  --color-olive: #89986D;
+  --color-olive: #7D8E60;
+}
+
+:root {
+  color-scheme: light;
 }
 
 body {
   font-family: var(--font-sans);
+  background-color: var(--color-plaster);
+  color: var(--color-ink);
+  overflow-x: clip;
 }
 
 html {
-  scroll-padding-top: 7rem;
+  scroll-padding-top: 6.5rem;
+}
+
+/* Signature editorial italic serif voice inspired by Unseen Studio */
+.font-editorial {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.015em;
+}
+
+.font-editorial-upright {
+  font-family: var(--font-serif);
+  font-style: normal;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+/* Subtle tactile film-grain layer across viewport */
+.unseen-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
+/* Unseen-style pill button roll animation */
+.pill-roll-track {
+  position: relative;
+  display: inline-flex;
+  overflow: hidden;
+  line-height: 1.25;
+}
+
+.pill-roll-primary,
+.pill-roll-clone {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pill-roll-clone {
+  position: absolute;
+  inset: 0;
+  transform: translateY(115%);
+}
+
+.group:hover .pill-roll-primary,
+.group:focus-visible .pill-roll-primary {
+  transform: translateY(-115%);
+}
+
+.group:hover .pill-roll-clone,
+.group:focus-visible .pill-roll-clone {
+  transform: translateY(0%);
+}
+
+/* Subtle editorial fade mask above sticky bars */
+.unseen-sticky-fade {
+  background: linear-gradient(
+    to bottom,
+    rgba(244, 239, 234, 0.96) 0%,
+    rgba(244, 239, 234, 0.88) 72%,
+    rgba(244, 239, 234, 0) 100%
+  );
+  backdrop-filter: blur(12px);
 }
 
 @media (prefers-reduced-motion: reduce) {
