@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { api } from "../api.js";
@@ -167,16 +168,18 @@ export default function AppNavigation() {
                 </div>
             </header>
 
-            {/* Asymmetric Architectural Menu Drawer (Unseen Studio Signature) */}
-            <AnimatePresence>
-                {drawerOpen && (
-                    <div
-                        id="unseen-menu-drawer"
-                        role="dialog"
-                        aria-modal="true"
-                        aria-label="Mapa de navegación"
-                        className="fixed inset-0 z-[60] flex justify-end"
-                    >
+            {/* Asymmetric Architectural Menu Drawer rendered in document.body to escape page motion stacking contexts */}
+            {typeof document !== "undefined" &&
+                createPortal(
+                    <AnimatePresence>
+                        {drawerOpen && (
+                            <div
+                                id="unseen-menu-drawer"
+                                role="dialog"
+                                aria-modal="true"
+                                aria-label="Mapa de navegación"
+                                className="fixed inset-0 z-[70] flex justify-end"
+                            >
                         {/* Left Translucent Architectural Window Strip */}
                         <motion.button
                             type="button"
@@ -295,8 +298,10 @@ export default function AppNavigation() {
                             </footer>
                         </motion.aside>
                     </div>
+                        )}
+                    </AnimatePresence>,
+                    document.body,
                 )}
-            </AnimatePresence>
         </>
     );
 }
