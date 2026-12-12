@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import AppNavigation from "../components/AppNavigation.jsx";
 import AvicolaWorldExplorer from "../components/AvicolaWorldExplorer.jsx";
 import JarvisChickenAvatar, {
     JARVIS_THEMES,
 } from "../components/JarvisChickenAvatar.jsx";
-import frostedEgg from "../assets/images/scenes/frosted_egg.jpg";
+import UnseenShowcaseGallery from "../components/UnseenShowcaseGallery.jsx";
 import JarvisHologramModal from "../components/JarvisHologramModal.jsx";
 import ExpandableMessageText from "../components/ExpandableMessageText.jsx";
 import PageLayout, {
@@ -89,6 +90,7 @@ export default function AssistantPage() {
     const [recommendations, setRecommendations] = useState([]);
     const [aiConfig, setAiConfig] = useState(null);
     const [savingAi, setSavingAi] = useState(false);
+    const [settingsOpen, setSettingsOpen] = useState(false);
 
     const chatEndRef = useRef(null);
     const fileInputRef = useRef(null);
@@ -259,35 +261,22 @@ export default function AssistantPage() {
                 title="JARVIS · Pollo Asistente Central"
                 description="Control integral por voz y texto de la finca avícola, análisis zootécnicos, diagnósticos IA, reportes y consultas generales."
             >
-                {/* HERO HUD WITH ANIMATED CHICKEN */}
-                <section
-                    style={{ borderColor: palette.primary }}
-                    className="relative isolate overflow-hidden rounded-[2rem] border bg-obsidian p-6 text-white shadow-[0_24px_64px_-24px_rgba(22,22,21,0.6)] sm:p-9"
-                >
-                    <img
-                        src={frostedEgg}
-                        alt=""
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 -z-20 h-full w-full object-cover opacity-20 mix-blend-luminosity"
-                    />
-                    <div className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-obsidian via-obsidian/90 to-obsidian/75" />
-                    <div
-                        style={{ background: palette.glow }}
-                        className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full opacity-35 blur-3xl"
-                    />
-                    <div className="relative grid gap-6 lg:grid-cols-[auto_minmax(0,1fr)] lg:items-center">
+                {/* SERENE ARCHITECTURAL STAGE WITH ANIMATED JARVIS CENTERPIECE */}
+                <section className="relative overflow-hidden rounded-[2rem] border border-white/75 bg-white/52 p-6 text-ink shadow-[0_24px_60px_-28px_rgba(33,33,33,0.16)] backdrop-blur-md sm:p-9">
+                    <div className="relative grid gap-8 lg:grid-cols-[auto_minmax(0,1fr)] lg:items-center">
                         <div className="flex flex-col items-center">
                             <JarvisChickenAvatar
                                 state={jarvisState}
                                 audioLevel={audioLevel}
                                 theme={theme}
                                 size="xl"
+                                surface="light"
                                 showStatus
                                 onClick={() =>
                                     isListening ? stopAllAudio() : startListening()
                                 }
                             />
-                            <p className="mt-2 text-center text-[11px] text-white/60">
+                            <p className="mt-2 text-center text-[11px] font-medium text-ink/55">
                                 Clic en el pollo para hablar
                             </p>
                         </div>
@@ -296,32 +285,59 @@ export default function AssistantPage() {
                             <div className="flex flex-wrap items-center justify-between gap-3">
                                 <div>
                                     <div className="flex flex-wrap items-center gap-2">
-                                        <span
-                                            style={{ color: palette.primary }}
-                                            className="text-xs font-bold uppercase tracking-[0.2em]"
-                                        >
+                                        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-ink/65">
+                                            <span
+                                                style={{ backgroundColor: palette.primary }}
+                                                className="size-1.5 rounded-full"
+                                            />
                                             Núcleo Neural Pollo-JARVIS
                                         </span>
                                         <span
-                                            className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                                            className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
                                                 bridgeStatus.online
-                                                    ? "bg-emerald-500/20 text-emerald-300"
-                                                    : "bg-red-500/20 text-red-300"
+                                                    ? "border-emerald-300 bg-emerald-50 text-emerald-900"
+                                                    : "border-red-300 bg-red-50 text-red-900"
                                             }`}
                                         >
                                             {bridgeStatus.online
-                                                ? `Conectado · ${bridgeStatus.toolsCount} herramientas activas`
+                                                ? `En línea · ${bridgeStatus.toolsCount} funciones`
                                                 : "Puente offline (puerto 8766)"}
                                         </span>
                                     </div>
-                                    <h2 className="mt-1 text-2xl font-bold tracking-tight">
-                                        {farmContext?.finca?.nombre
-                                            ? `Finca: ${farmContext.finca.nombre}`
-                                            : "Operación integral de finca avícola"}
+                                    <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+                                        {farmContext?.finca?.nombre ? (
+                                            <>
+                                                Finca{" "}
+                                                <span className="font-editorial font-normal">
+                                                    {farmContext.finca.nombre}
+                                                </span>
+                                            </>
+                                        ) : (
+                                            <>
+                                                Operación integral{" "}
+                                                <span className="font-editorial font-normal">
+                                                    avícola
+                                                </span>
+                                            </>
+                                        )}
                                     </h2>
                                 </div>
 
                                 <div className="flex flex-wrap gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => setSettingsOpen((prev) => !prev)}
+                                        aria-expanded={settingsOpen}
+                                        className={`rounded-full border px-4 py-2 text-xs font-semibold transition ${
+                                            settingsOpen
+                                                ? "border-ink bg-ink text-plaster"
+                                                : "border-ink/18 bg-white/80 text-ink hover:border-ink hover:bg-white"
+                                        }`}
+                                    >
+                                        {settingsOpen
+                                            ? "Ocultar ajustes ✕"
+                                            : "Ajustes de Voz e IA"}
+                                    </button>
                                     <button
                                         type="button"
                                         onClick={() => {
@@ -330,227 +346,246 @@ export default function AssistantPage() {
                                             loadBridgeExtras();
                                             loadRecommendations();
                                         }}
-                                        className="rounded-xl border border-white/15 px-3 py-2 text-xs font-semibold text-white/85 transition hover:bg-white/10"
+                                        className="rounded-full border border-ink/18 bg-white/80 px-4 py-2 text-xs font-semibold text-ink transition hover:border-ink hover:bg-white"
                                     >
-                                        Sincronizar todo
+                                        Sincronizar
                                     </button>
                                 </div>
                             </div>
 
-                            {/* Voice & Theme Controls */}
+                            {/* Primary Presentation & Voice Controls */}
                             <div className="flex flex-wrap items-center gap-2.5">
                                 <button
                                     type="button"
                                     onClick={toggleLiveMode}
-                                    style={
+                                    className={`rounded-full px-5 py-2.5 text-sm font-semibold transition ${
                                         liveMode
-                                            ? undefined
-                                            : {
-                                                  backgroundColor: palette.primary,
-                                                  color: "#0f172a",
-                                              }
-                                    }
-                                    className={`rounded-full px-5 py-2.5 text-sm font-bold transition ${
-                                        liveMode
-                                            ? "bg-red-500 text-white animate-pulse"
-                                            : "hover:brightness-110"
+                                            ? "bg-red-600 text-white animate-pulse"
+                                            : "bg-ink text-plaster hover:bg-olive hover:text-ink"
                                     }`}
                                 >
                                     {liveMode
                                         ? "Detener Modo Vivo"
-                                        : "Activar Modo Vivo (Voz Continua)"}
+                                        : "Activar Modo Vivo"}
                                 </button>
                                 <button
                                     type="button"
                                     onClick={() =>
                                         isListening ? stopAllAudio() : startListening()
                                     }
-                                    className="rounded-full border border-white/20 bg-white/5 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-white/15"
+                                    className={`rounded-full border px-5 py-2.5 text-sm font-semibold transition ${
+                                        isListening
+                                            ? "border-red-400 bg-red-50 text-red-700 animate-pulse"
+                                            : "border-ink/20 bg-white/80 text-ink hover:border-ink hover:bg-white"
+                                    }`}
                                 >
                                     {isListening ? "Escuchando… (Detener)" : "Orden por Voz"}
                                 </button>
                                 <button
                                     type="button"
-                                    onClick={() => setTtsEnabled(!ttsEnabled)}
-                                    className="rounded-full border border-white/20 bg-white/5 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/15"
-                                >
-                                    {ttsEnabled ? "Voz JARVIS: ON" : "Voz JARVIS: OFF"}
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={stopAllAudio}
-                                    className="rounded-full border border-red-400/40 bg-red-500/15 px-4 py-2.5 text-sm font-semibold text-red-200 transition hover:bg-red-500/30"
-                                >
-                                    Detener Audio
-                                </button>
-                            </div>
-
-                            {/* Theme Picker */}
-                            <div className="flex flex-wrap items-center gap-2">
-                                <span className="text-xs font-semibold text-white/65">
-                                    Aura del Pollo:
-                                </span>
-                                {Object.entries(JARVIS_THEMES).map(([key, pal]) => (
-                                    <button
-                                        key={key}
-                                        type="button"
-                                        onClick={() => setTheme(key)}
-                                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition ${
-                                            theme === key
-                                                ? "border-white bg-white/15 text-white"
-                                                : "border-white/10 text-white/70 hover:border-white/30"
-                                        }`}
-                                    >
-                                        <span
-                                            style={{ backgroundColor: pal.primary }}
-                                            className="size-2.5 rounded-full"
-                                        />
-                                        {pal.label}
-                                    </button>
-                                ))}
-                            </div>
-
-                            {/* All 9 Voices + Fish Audio Clone Models */}
-                            <div className="grid grid-cols-1 gap-3 rounded-2xl border border-white/10 bg-white/5 p-3.5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] md:items-end">
-                                <label className="grid min-w-0 gap-1 text-xs font-semibold text-white/75">
-                                    Voz de JARVIS (9 voces)
-                                    <select
-                                        value={voice}
-                                        onChange={(e) => setVoice(e.target.value)}
-                                        className="w-full min-w-0 truncate rounded-xl border border-white/15 bg-slate-900 px-3 py-2 text-xs font-medium text-white outline-none focus:border-white/40"
-                                    >
-                                        {voicesList.map((v) => (
-                                            <option key={v.id} value={v.id}>
-                                                {v.label}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </label>
-
-                                {voice === "fish_audio" ? (
-                                    <label className="grid min-w-0 gap-1 text-xs font-semibold text-white/75">
-                                        Modelo Clon Fish Audio Latino
-                                        <select
-                                            value={
-                                                fishModelsList.some(
-                                                    (m) => m.id === fishModelId,
-                                                )
-                                                    ? fishModelId
-                                                    : "custom"
-                                            }
-                                            onChange={(e) => {
-                                                if (e.target.value !== "custom") {
-                                                    setFishModelId(e.target.value);
-                                                }
-                                            }}
-                                            className="w-full min-w-0 truncate rounded-xl border border-white/15 bg-slate-900 px-3 py-2 text-xs font-medium text-white outline-none focus:border-white/40"
-                                        >
-                                            {fishModelsList.map((m) => (
-                                                <option key={m.id} value={m.id}>
-                                                    {m.label}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </label>
-                                ) : (
-                                    <div className="min-w-0 truncate rounded-xl border border-white/10 bg-slate-900/60 px-3 py-2 text-xs text-white/70">
-                                        {voicesList.find((v) => v.id === voice)
-                                            ?.description ||
-                                            "Voz neuronal de Gemini"}
-                                    </div>
-                                )}
-
-                                <button
-                                    type="button"
-                                    onClick={() => testVoice(voice, fishModelId)}
-                                    style={{
-                                        borderColor: palette.primary,
-                                        color: palette.badgeText,
+                                    onClick={() => {
+                                        setActiveTab("chat");
+                                        sendMessage("Jarvis, preséntate");
                                     }}
-                                    className="shrink-0 whitespace-nowrap rounded-xl border bg-white/10 px-4 py-2 text-xs font-bold transition hover:bg-white/20"
+                                    className="rounded-full border border-ink/20 bg-cream/90 px-5 py-2.5 text-sm font-semibold text-ink transition hover:border-ink hover:bg-cream"
                                 >
-                                    Probar Voz
+                                    Preséntate (Feria) ↘
                                 </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setTtsEnabled(!ttsEnabled)}
+                                    className="rounded-full border border-ink/15 bg-white/75 px-4 py-2.5 text-xs font-semibold text-ink/80 transition hover:border-ink hover:text-ink"
+                                >
+                                    {ttsEnabled ? "Voz: ON" : "Voz: OFF"}
+                                </button>
+                                {(isListening || jarvisState === "speaking" || jarvisState === "thinking" || liveMode) && (
+                                    <button
+                                        type="button"
+                                        onClick={stopAllAudio}
+                                        className="rounded-full border border-red-300 bg-red-50 px-4 py-2.5 text-xs font-semibold text-red-700 transition hover:bg-red-100"
+                                    >
+                                        Detener Audio
+                                    </button>
+                                )}
                             </div>
 
-                            {/* AI Provider & Latest 2026 Model Selector */}
-                            {aiConfig && (
-                                <div className="grid grid-cols-1 gap-3 rounded-2xl border border-white/10 bg-white/5 p-3.5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-                                    <label className="grid min-w-0 gap-1 text-xs font-semibold text-white/75">
-                                        Proveedor de IA
-                                        <select
-                                            disabled={savingAi}
-                                            value={aiConfig.ai_provider}
-                                            onChange={async (e) => {
-                                                setSavingAi(true);
-                                                try {
-                                                    const updated =
-                                                        await jarvisBridge.saveAiConfig({
-                                                            ai_provider: e.target.value,
-                                                        });
-                                                    setAiConfig(updated);
-                                                } finally {
-                                                    setSavingAi(false);
-                                                }
-                                            }}
-                                            className="w-full min-w-0 truncate rounded-xl border border-white/15 bg-slate-900 px-3 py-2 text-xs font-medium text-white outline-none focus:border-white/40"
-                                        >
-                                            <option value="gemini">
-                                                Gemini Directo (Google 2026)
-                                            </option>
-                                            <option value="openrouter">
-                                                OpenRouter (con respaldo automático Gemini)
-                                            </option>
-                                        </select>
-                                    </label>
+                            {/* Collapsible Technical Voice, Theme & AI Settings Drawer */}
+                            <AnimatePresence initial={false}>
+                                {settingsOpen && (
+                                    <motion.div
+                                        initial={{ opacity: 0, height: 0 }}
+                                        animate={{ opacity: 1, height: "auto" }}
+                                        exit={{ opacity: 0, height: 0 }}
+                                        transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                                        className="overflow-hidden"
+                                    >
+                                        <div className="space-y-3 rounded-2xl border border-ink/12 bg-white/80 p-4 backdrop-blur-md">
+                                            {/* Aura Picker */}
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <span className="text-xs font-bold uppercase tracking-wider text-ink/60">
+                                                    Aura:
+                                                </span>
+                                                {Object.entries(JARVIS_THEMES).map(([key, pal]) => (
+                                                    <button
+                                                        key={key}
+                                                        type="button"
+                                                        onClick={() => setTheme(key)}
+                                                        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition ${
+                                                            theme === key
+                                                                ? "border-ink bg-ink text-plaster"
+                                                                : "border-ink/15 bg-white text-ink/75 hover:border-ink/40"
+                                                        }`}
+                                                    >
+                                                        <span
+                                                            style={{ backgroundColor: pal.primary }}
+                                                            className="size-2.5 rounded-full"
+                                                        />
+                                                        {pal.label}
+                                                    </button>
+                                                ))}
+                                            </div>
 
-                                    <label className="grid min-w-0 gap-1 text-xs font-semibold text-white/75">
-                                        {aiConfig.ai_provider === "openrouter"
-                                            ? "Modelo OpenRouter"
-                                            : "Modelo Gemini 2026"}
-                                        <select
-                                            disabled={savingAi}
-                                            value={
-                                                aiConfig.ai_provider === "openrouter"
-                                                    ? aiConfig.openrouter_model
-                                                    : aiConfig.gemini_model
-                                            }
-                                            onChange={async (e) => {
-                                                setSavingAi(true);
-                                                try {
-                                                    const payload =
-                                                        aiConfig.ai_provider === "openrouter"
-                                                            ? { openrouter_model: e.target.value }
-                                                            : { gemini_model: e.target.value };
-                                                    const updated =
-                                                        await jarvisBridge.saveAiConfig(payload);
-                                                    setAiConfig(updated);
-                                                } finally {
-                                                    setSavingAi(false);
-                                                }
-                                            }}
-                                            className="w-full min-w-0 truncate rounded-xl border border-white/15 bg-slate-900 px-3 py-2 text-xs font-medium text-white outline-none focus:border-white/40"
-                                        >
-                                            {(aiConfig.ai_provider === "openrouter"
-                                                ? aiConfig.openrouter_models
-                                                : aiConfig.gemini_models
-                                            ).map((m) => (
-                                                <option key={m.id} value={m.id}>
-                                                    {m.label}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </label>
-                                </div>
-                            )}
+                                            {/* Voices & Fish Audio Clones */}
+                                            <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] md:items-end">
+                                                <label className="grid min-w-0 gap-1 text-xs font-semibold text-ink/75">
+                                                    Voz de JARVIS (9 voces)
+                                                    <select
+                                                        value={voice}
+                                                        onChange={(e) => setVoice(e.target.value)}
+                                                        className="w-full min-w-0 truncate rounded-xl border border-ink/15 bg-white px-3 py-2 text-xs font-medium text-ink outline-none focus:border-ink"
+                                                    >
+                                                        {voicesList.map((v) => (
+                                                            <option key={v.id} value={v.id}>
+                                                                {v.label}
+                                                            </option>
+                                                        ))}
+                                                    </select>
+                                                </label>
 
-                            {/* Farm & Voice Summary */}
+                                                {voice === "fish_audio" ? (
+                                                    <label className="grid min-w-0 gap-1 text-xs font-semibold text-ink/75">
+                                                        Modelo Clon Fish Audio
+                                                        <select
+                                                            value={
+                                                                fishModelsList.some(
+                                                                    (m) => m.id === fishModelId,
+                                                                )
+                                                                    ? fishModelId
+                                                                    : "custom"
+                                                            }
+                                                            onChange={(e) => {
+                                                                if (e.target.value !== "custom") {
+                                                                    setFishModelId(e.target.value);
+                                                                }
+                                                            }}
+                                                            className="w-full min-w-0 truncate rounded-xl border border-ink/15 bg-white px-3 py-2 text-xs font-medium text-ink outline-none focus:border-ink"
+                                                        >
+                                                            {fishModelsList.map((m) => (
+                                                                <option key={m.id} value={m.id}>
+                                                                    {m.label}
+                                                                </option>
+                                                            ))}
+                                                        </select>
+                                                    </label>
+                                                ) : (
+                                                    <div className="min-w-0 truncate rounded-xl border border-ink/10 bg-plaster/70 px-3 py-2 text-xs text-ink/70">
+                                                        {voicesList.find((v) => v.id === voice)
+                                                            ?.description ||
+                                                            "Voz neuronal de Gemini"}
+                                                    </div>
+                                                )}
+
+                                                <button
+                                                    type="button"
+                                                    onClick={() => testVoice(voice, fishModelId)}
+                                                    className="shrink-0 whitespace-nowrap rounded-full bg-ink px-4 py-2 text-xs font-semibold text-plaster transition hover:bg-olive hover:text-ink"
+                                                >
+                                                    Probar Voz
+                                                </button>
+                                            </div>
+
+                                            {/* AI Provider & Model */}
+                                            {aiConfig && (
+                                                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                                                    <label className="grid min-w-0 gap-1 text-xs font-semibold text-ink/75">
+                                                        Proveedor de IA
+                                                        <select
+                                                            disabled={savingAi}
+                                                            value={aiConfig.ai_provider}
+                                                            onChange={async (e) => {
+                                                                setSavingAi(true);
+                                                                try {
+                                                                    const updated =
+                                                                        await jarvisBridge.saveAiConfig({
+                                                                            ai_provider: e.target.value,
+                                                                        });
+                                                                    setAiConfig(updated);
+                                                                } finally {
+                                                                    setSavingAi(false);
+                                                                }
+                                                            }}
+                                                            className="w-full min-w-0 truncate rounded-xl border border-ink/15 bg-white px-3 py-2 text-xs font-medium text-ink outline-none focus:border-ink"
+                                                        >
+                                                            <option value="gemini">
+                                                                Gemini Directo (Google 2026)
+                                                            </option>
+                                                            <option value="openrouter">
+                                                                OpenRouter (con respaldo automático Gemini)
+                                                            </option>
+                                                        </select>
+                                                    </label>
+
+                                                    <label className="grid min-w-0 gap-1 text-xs font-semibold text-ink/75">
+                                                        {aiConfig.ai_provider === "openrouter"
+                                                            ? "Modelo OpenRouter"
+                                                            : "Modelo Gemini 2026"}
+                                                        <select
+                                                            disabled={savingAi}
+                                                            value={
+                                                                aiConfig.ai_provider === "openrouter"
+                                                                    ? aiConfig.openrouter_model
+                                                                    : aiConfig.gemini_model
+                                                            }
+                                                            onChange={async (e) => {
+                                                                setSavingAi(true);
+                                                                try {
+                                                                    const payload =
+                                                                        aiConfig.ai_provider === "openrouter"
+                                                                            ? { openrouter_model: e.target.value }
+                                                                            : { gemini_model: e.target.value };
+                                                                    const updated =
+                                                                        await jarvisBridge.saveAiConfig(payload);
+                                                                    setAiConfig(updated);
+                                                                } finally {
+                                                                    setSavingAi(false);
+                                                                }
+                                                            }}
+                                                            className="w-full min-w-0 truncate rounded-xl border border-ink/15 bg-white px-3 py-2 text-xs font-medium text-ink outline-none focus:border-ink"
+                                                        >
+                                                            {(aiConfig.ai_provider === "openrouter"
+                                                                ? aiConfig.openrouter_models
+                                                                : aiConfig.gemini_models
+                                                            ).map((m) => (
+                                                                <option key={m.id} value={m.id}>
+                                                                    {m.label}
+                                                                </option>
+                                                            ))}
+                                                        </select>
+                                                    </label>
+                                                </div>
+                                            )}
+                                        </div>
+                                    </motion.div>
+                                )}
+                            </AnimatePresence>
+
+                            {/* Compact Farm & Voice Summary Strip */}
                             <div className="grid gap-2.5 sm:grid-cols-3">
-                                <div className="rounded-2xl border border-white/10 bg-white/5 px-3.5 py-2.5">
-                                    <p className="text-[11px] uppercase tracking-wider text-white/55">
+                                <div className="rounded-2xl border border-ink/10 bg-white/70 px-4 py-2.5">
+                                    <p className="text-[10px] font-bold uppercase tracking-wider text-ink/50">
                                         Lotes Activos
                                     </p>
-                                    <p className="mt-1 text-sm font-bold">
+                                    <p className="mt-0.5 text-sm font-bold text-ink">
                                         {farmContext?.lotes
                                             ? `${
                                                   farmContext.lotes.filter(
@@ -560,11 +595,11 @@ export default function AssistantPage() {
                                             : "Sin lotes aún"}
                                     </p>
                                 </div>
-                                <div className="rounded-2xl border border-white/10 bg-white/5 px-3.5 py-2.5">
-                                    <p className="text-[11px] uppercase tracking-wider text-white/55">
+                                <div className="rounded-2xl border border-ink/10 bg-white/70 px-4 py-2.5">
+                                    <p className="text-[10px] font-bold uppercase tracking-wider text-ink/50">
                                         Población Activa
                                     </p>
-                                    <p className="mt-1 text-sm font-bold">
+                                    <p className="mt-0.5 text-sm font-bold text-ink">
                                         {farmContext?.lotes
                                             ? `${new Intl.NumberFormat("es-CO").format(
                                                   farmContext.lotes
@@ -579,11 +614,11 @@ export default function AssistantPage() {
                                             : "0 aves"}
                                     </p>
                                 </div>
-                                <div className="rounded-2xl border border-white/10 bg-white/5 px-3.5 py-2.5">
-                                    <p className="text-[11px] uppercase tracking-wider text-white/55">
+                                <div className="rounded-2xl border border-ink/10 bg-white/70 px-4 py-2.5">
+                                    <p className="text-[10px] font-bold uppercase tracking-wider text-ink/50">
                                         Protocolos / Voz
                                     </p>
-                                    <p className="mt-1 text-sm font-bold">
+                                    <p className="mt-0.5 text-sm font-bold text-ink">
                                         {Object.keys(protocols).length} protocolos ·{" "}
                                         {bridgeStatus.hasFishTts ? "Fish Clone" : "Web TTS"}
                                     </p>
@@ -614,6 +649,11 @@ export default function AssistantPage() {
                             id: "world",
                             num: "04",
                             label: "Ecosistema 3D",
+                        },
+                        {
+                            id: "gallery",
+                            num: "05",
+                            label: "Galería",
                         },
                     ].map((tab) => (
                         <button
@@ -1243,6 +1283,9 @@ export default function AssistantPage() {
                         }
                     />
                 )}
+
+                {/* TAB 5: ARCHITECTURAL PHOTOGRAPHY GALLERY */}
+                {activeTab === "gallery" && <UnseenShowcaseGallery />}
             </PageLayout>
         </>
     );

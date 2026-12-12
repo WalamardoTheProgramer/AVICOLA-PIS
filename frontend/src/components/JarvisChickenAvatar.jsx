@@ -10,67 +10,67 @@ import chickBeakOpen from "../assets/images/rig/chick_beak_open.png";
 
 export const JARVIS_THEMES = {
     gold: {
-        label: "Dorado Stark",
-        primary: "#f59e0b",
-        rgb: [245, 158, 11],
-        glow: "rgba(245, 158, 11, 0.55)",
-        ring: "rgba(253, 230, 138, 0.85)",
-        bg: "rgba(35, 22, 5, 0.92)",
-        badgeText: "#fef3c7",
-    },
-    cyan: {
-        label: "Cian Arc",
-        primary: "#00d4ff",
-        rgb: [0, 212, 255],
-        glow: "rgba(0, 212, 255, 0.55)",
-        ring: "rgba(122, 238, 255, 0.85)",
-        bg: "rgba(6, 20, 34, 0.92)",
-        badgeText: "#cffafe",
-    },
-    red: {
-        label: "Carmesí Iron Man",
-        primary: "#ff2e43",
-        rgb: [255, 46, 67],
-        glow: "rgba(255, 46, 67, 0.55)",
-        ring: "rgba(255, 179, 186, 0.85)",
-        bg: "rgba(28, 6, 10, 0.92)",
-        badgeText: "#ffe4e6",
-    },
-    green: {
-        label: "Esmeralda",
-        primary: "#00ff88",
-        rgb: [0, 255, 136],
-        glow: "rgba(0, 255, 136, 0.50)",
-        ring: "rgba(122, 255, 204, 0.85)",
-        bg: "rgba(5, 22, 14, 0.92)",
-        badgeText: "#d1fae5",
-    },
-    purple: {
-        label: "Cuántico Púrpura",
-        primary: "#a855f7",
-        rgb: [168, 85, 247],
-        glow: "rgba(168, 85, 247, 0.55)",
-        ring: "rgba(216, 180, 254, 0.85)",
-        bg: "rgba(18, 6, 32, 0.92)",
-        badgeText: "#f3e8ff",
-    },
-    white: {
-        label: "Holograma Blanco",
-        primary: "#e2e8f0",
-        rgb: [226, 232, 240],
-        glow: "rgba(226, 232, 240, 0.50)",
-        ring: "rgba(248, 250, 252, 0.90)",
-        bg: "rgba(15, 23, 42, 0.92)",
-        badgeText: "#f8fafc",
+        label: "Ámbar Solar",
+        primary: "#c98a2c",
+        rgb: [201, 138, 44],
+        glow: "rgba(201, 138, 44, 0.28)",
+        ring: "rgba(201, 138, 44, 0.52)",
+        bg: "rgba(255, 252, 245, 0.72)",
+        badgeText: "#3f2e12",
     },
     olive: {
-        label: "Avícola Natura",
-        primary: "#9CAB84",
-        rgb: [156, 171, 132],
-        glow: "rgba(156, 171, 132, 0.55)",
-        ring: "rgba(197, 216, 157, 0.90)",
-        bg: "rgba(18, 25, 16, 0.92)",
-        badgeText: "#F6F0D7",
+        label: "Salvia Finca",
+        primary: "#6f8254",
+        rgb: [111, 130, 84],
+        glow: "rgba(111, 130, 84, 0.28)",
+        ring: "rgba(111, 130, 84, 0.55)",
+        bg: "rgba(248, 250, 244, 0.72)",
+        badgeText: "#28331c",
+    },
+    cyan: {
+        label: "Agua Cristal",
+        primary: "#3b8ea5",
+        rgb: [59, 142, 165],
+        glow: "rgba(59, 142, 165, 0.26)",
+        ring: "rgba(59, 142, 165, 0.52)",
+        bg: "rgba(244, 250, 252, 0.72)",
+        badgeText: "#163b47",
+    },
+    red: {
+        label: "Terracota",
+        primary: "#b85649",
+        rgb: [184, 86, 73],
+        glow: "rgba(184, 86, 73, 0.26)",
+        ring: "rgba(184, 86, 73, 0.5)",
+        bg: "rgba(253, 246, 245, 0.72)",
+        badgeText: "#4f1e18",
+    },
+    green: {
+        label: "Botánico",
+        primary: "#3d8b6b",
+        rgb: [61, 139, 107],
+        glow: "rgba(61, 139, 107, 0.26)",
+        ring: "rgba(61, 139, 107, 0.5)",
+        bg: "rgba(244, 251, 248, 0.72)",
+        badgeText: "#153d2c",
+    },
+    purple: {
+        label: "Lavanda Bruma",
+        primary: "#7b6ba8",
+        rgb: [123, 107, 168],
+        glow: "rgba(123, 107, 168, 0.26)",
+        ring: "rgba(123, 107, 168, 0.5)",
+        bg: "rgba(248, 246, 252, 0.72)",
+        badgeText: "#2c2247",
+    },
+    white: {
+        label: "Marfil Perla",
+        primary: "#52524e",
+        rgb: [82, 82, 78],
+        glow: "rgba(82, 82, 78, 0.22)",
+        ring: "rgba(82, 82, 78, 0.45)",
+        bg: "rgba(255, 255, 255, 0.76)",
+        badgeText: "#212121",
     },
 };
 
@@ -79,22 +79,23 @@ const STATE_LABELS = {
     listening: "Escuchando…",
     thinking: "Procesando…",
     speaking: "Hablando…",
-    muted: "Silenciado",
+    muted: "En espera",
 };
 
 const SIZE_MAP = {
     xs: { box: 52, chick: 38 },
-    sm: { box: 68, chick: 50 },
-    md: { box: 98, chick: 72 },
-    lg: { box: 148, chick: 108 },
-    xl: { box: 210, chick: 150 },
+    sm: { box: 72, chick: 52 },
+    md: { box: 108, chick: 78 },
+    lg: { box: 168, chick: 122 },
+    xl: { box: 232, chick: 168 },
 };
 
 export default function JarvisChickenAvatar({
     state = "idle",
     audioLevel = 0,
-    theme = "gold",
+    theme = "olive",
     size = "md",
+    surface = "light",
     showStatus = false,
     interactive = true,
     onClick,
@@ -110,12 +111,14 @@ export default function JarvisChickenAvatar({
     const stateRef = useRef(state);
     const levelRef = useRef(audioLevel);
     const themeRef = useRef(theme);
+    const surfaceRef = useRef(surface);
 
     stateRef.current = state;
     levelRef.current = audioLevel;
     themeRef.current = theme;
+    surfaceRef.current = surface;
 
-    const palette = JARVIS_THEMES[theme] ?? JARVIS_THEMES.gold;
+    const palette = JARVIS_THEMES[theme] ?? JARVIS_THEMES.olive;
     const dims = SIZE_MAP[size] ?? SIZE_MAP.md;
 
     // Natural periodic pixel-art eye blinking
@@ -154,26 +157,26 @@ export default function JarvisChickenAvatar({
         return () => window.clearInterval(timer);
     }, [state, shouldReduceMotion]);
 
-    // Reactive holographic particle & ring aura canvas
+    // Luminous horological orbital halo & reactive sound waves (open translucent design, no dark box!)
     useEffect(() => {
         const canvas = canvasRef.current;
         if (!canvas) return undefined;
         const ctx = canvas.getContext("2d");
         if (!ctx) return undefined;
 
-        const dpr = window.devicePixelRatio || 1;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
         const total = dims.box;
         canvas.width = total * dpr;
         canvas.height = total * dpr;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-        const particleCount = size === "xs" ? 16 : size === "sm" ? 22 : 34;
+        const particleCount = size === "xs" ? 8 : size === "sm" ? 12 : 20;
         const particles = Array.from({ length: particleCount }, (_, i) => ({
             angle: (Math.PI * 2 * i) / particleCount,
-            orbit: 0.34 + (i % 4) * 0.04,
-            speed: (0.45 + (i % 5) * 0.2) * (i % 2 === 0 ? 1 : -1),
-            radius: size === "xs" ? 1.1 : 1.5 + (i % 3) * 0.55,
-            phase: i * 0.7,
+            orbit: 0.38 + (i % 3) * 0.038,
+            speed: (0.3 + (i % 4) * 0.14) * (i % 2 === 0 ? 1 : -1),
+            radius: size === "xs" ? 0.9 : 1.15 + (i % 3) * 0.4,
+            phase: i * 0.8,
         }));
 
         let animId = 0;
@@ -183,109 +186,117 @@ export default function JarvisChickenAvatar({
         function drawFrame() {
             const st = stateRef.current;
             const targetLevel = Math.max(0, Math.min(1, levelRef.current || 0));
-            smoothLevel += (targetLevel - smoothLevel) * 0.24;
-            const pal = JARVIS_THEMES[themeRef.current] ?? JARVIS_THEMES.gold;
+            smoothLevel += (targetLevel - smoothLevel) * 0.22;
+            const pal = JARVIS_THEMES[themeRef.current] ?? JARVIS_THEMES.olive;
             const [r, g, b] = pal.rgb;
+            const isDarkSurface = surfaceRef.current === "dark";
 
             const speedMul =
                 st === "thinking"
-                    ? 2.8
+                    ? 2.4
                     : st === "speaking"
-                      ? 1.8 + smoothLevel * 2.4
+                      ? 1.6 + smoothLevel * 2.1
                       : st === "listening"
-                        ? 1.5
+                        ? 1.35
                         : st === "muted"
                           ? 0.25
-                          : 0.7;
+                          : 0.55;
 
             t += 0.016 * speedMul;
 
             ctx.clearRect(0, 0, total, total);
             const cx = total / 2;
             const cy = total / 2;
-            const baseR = total * 0.42;
+            const baseR = total * 0.43;
 
+            // Soft open radial sunlight halo behind chick (never a hard opaque disc)
             const glowAlpha =
                 st === "muted"
-                    ? 0.14
+                    ? 0.1
                     : st === "speaking"
-                      ? 0.34 + smoothLevel * 0.32
+                      ? 0.26 + smoothLevel * 0.25
                       : st === "listening"
-                        ? 0.3 + Math.sin(t * 4) * 0.08
+                        ? 0.22 + Math.sin(t * 3.2) * 0.06
                         : st === "thinking"
-                          ? 0.35
-                          : 0.22;
+                          ? 0.24
+                          : 0.16;
 
             const rad = ctx.createRadialGradient(
                 cx,
                 cy,
-                baseR * 0.15,
+                baseR * 0.12,
                 cx,
                 cy,
-                baseR * (1.1 + smoothLevel * 0.2),
+                baseR * (1.08 + smoothLevel * 0.14),
             );
             rad.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${glowAlpha})`);
-            rad.addColorStop(0.65, `rgba(${r}, ${g}, ${b}, ${glowAlpha * 0.35})`);
-            rad.addColorStop(1, "rgba(0, 0, 0, 0)");
+            rad.addColorStop(0.55, `rgba(255, 255, 255, ${isDarkSurface ? 0.06 : 0.35})`);
+            rad.addColorStop(1, "rgba(255, 255, 255, 0)");
             ctx.fillStyle = rad;
             ctx.beginPath();
-            ctx.arc(cx, cy, baseR * 1.25, 0, Math.PI * 2);
+            ctx.arc(cx, cy, baseR * 1.15, 0, Math.PI * 2);
             ctx.fill();
 
+            // Fine architectural watchmaking concentric orbits
             ctx.save();
             ctx.translate(cx, cy);
-            ctx.rotate(t * 0.7);
-            ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${st === "muted" ? 0.22 : 0.65})`;
-            ctx.lineWidth = size === "xs" ? 1.2 : 1.8;
+            ctx.rotate(t * 0.55);
+            ctx.strokeStyle = isDarkSurface
+                ? `rgba(${r}, ${g}, ${b}, ${st === "muted" ? 0.25 : 0.65})`
+                : `rgba(${r}, ${g}, ${b}, ${st === "muted" ? 0.2 : 0.52})`;
+            ctx.lineWidth = size === "xs" ? 1 : 1.15;
             const ringR =
                 baseR *
-                (0.92 +
+                (0.94 +
                     (st === "speaking"
-                        ? smoothLevel * 0.14
+                        ? smoothLevel * 0.1
                         : st === "listening"
-                          ? Math.sin(t * 3.5) * 0.05
+                          ? Math.sin(t * 3) * 0.04
                           : 0));
-            ctx.setLineDash([ringR * 0.55, ringR * 0.28, ringR * 0.2, ringR * 0.22]);
+            ctx.setLineDash([ringR * 0.68, ringR * 0.26, ringR * 0.16, ringR * 0.22]);
             ctx.beginPath();
             ctx.arc(0, 0, ringR, 0, Math.PI * 2);
             ctx.stroke();
 
-            if (st === "thinking" || st === "speaking" || st === "listening") {
-                ctx.rotate(-t * 1.45);
-                ctx.strokeStyle = `rgba(255, 255, 255, ${st === "speaking" ? 0.55 + smoothLevel * 0.35 : 0.45})`;
-                ctx.lineWidth = 1.2;
-                ctx.setLineDash([ringR * 0.25, ringR * 0.45]);
-                ctx.beginPath();
-                ctx.arc(0, 0, ringR * 0.82, 0, Math.PI * 2);
-                ctx.stroke();
-            }
+            // Ultra-thin inner counter-rotating hairline ring
+            ctx.rotate(-t * 1.1);
+            ctx.strokeStyle = isDarkSurface
+                ? `rgba(255, 255, 255, ${st === "speaking" ? 0.45 : 0.22})`
+                : `rgba(33, 33, 33, ${st === "speaking" ? 0.24 + smoothLevel * 0.2 : 0.14})`;
+            ctx.lineWidth = 0.85;
+            ctx.setLineDash([ringR * 0.35, ringR * 0.32]);
+            ctx.beginPath();
+            ctx.arc(0, 0, ringR * 0.86, 0, Math.PI * 2);
+            ctx.stroke();
             ctx.restore();
 
+            // Expanding gentle voice / listening ripple
             if ((st === "listening" || st === "speaking") && !shouldReduceMotion) {
-                const waveProgress = (t * 0.9) % 1;
-                const waveR = baseR * (0.72 + waveProgress * (0.4 + smoothLevel * 0.25));
-                const waveAlpha = (1 - waveProgress) * (st === "speaking" ? 0.55 : 0.4);
+                const waveProgress = (t * 0.82) % 1;
+                const waveR = baseR * (0.76 + waveProgress * (0.34 + smoothLevel * 0.18));
+                const waveAlpha = (1 - waveProgress) * (st === "speaking" ? 0.42 : 0.32);
                 ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${waveAlpha})`;
-                ctx.lineWidth = 1.5;
+                ctx.lineWidth = 1.25;
                 ctx.setLineDash([]);
                 ctx.beginPath();
                 ctx.arc(cx, cy, waveR, 0, Math.PI * 2);
                 ctx.stroke();
             }
 
+            // Delicate floating light dust particles
             if (!shouldReduceMotion) {
                 for (const p of particles) {
                     const a = p.angle + t * p.speed;
-                    const wobble = Math.sin(t * 2.2 + p.phase) * 0.035;
+                    const wobble = Math.sin(t * 2 + p.phase) * 0.025;
                     const dist =
                         total *
-                        (p.orbit + wobble + (st === "speaking" ? smoothLevel * 0.08 : 0));
+                        (p.orbit + wobble + (st === "speaking" ? smoothLevel * 0.06 : 0));
                     const px = cx + Math.cos(a) * dist;
                     const py = cy + Math.sin(a) * dist;
                     const alpha =
                         st === "muted"
-                            ? 0.2
-                            : 0.45 + 0.45 * Math.sin(t * 3 + p.phase);
+                            ? 0.15
+                            : 0.32 + 0.38 * Math.sin(t * 2.5 + p.phase);
                     ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha})`;
                     ctx.beginPath();
                     ctx.arc(px, py, p.radius, 0, Math.PI * 2);
@@ -317,7 +328,6 @@ export default function JarvisChickenAvatar({
 
     if (!shouldReduceMotion) {
         if (flappingBurst) {
-            // Cheerful cute double wing-flap & tiny hop on click
             bodyAnimate = {
                 y: [0, -7, 0, -4, 0],
                 rotate: [0, -2.5, 2.5, -1.5, 0],
@@ -332,7 +342,6 @@ export default function JarvisChickenAvatar({
             rightFootAnimate = { y: [0, -2, 0, -3, 0], rotate: [0, 3, 0, 5, 0] };
             footTransition = { duration: 0.62, ease: "easeInOut" };
         } else if (state === "speaking") {
-            // Happy chirping bounce & cozy wing flutter synced to voice volume
             const lift = -Math.min(5, speakIntensity * 6);
             bodyAnimate = {
                 y: [0, lift, -1, lift * 0.65, 0],
@@ -356,7 +365,6 @@ export default function JarvisChickenAvatar({
             rightFootAnimate = { y: [-1.8, 0, -1.8], rotate: [3.5, 0, 3.5] };
             footTransition = { duration: 0.48, repeat: Infinity, ease: "easeInOut" };
         } else if (state === "thinking") {
-            // Curious little head tilt & gentle alternating wing wiggle
             bodyAnimate = {
                 y: [0, -4, 0, -3, 0],
                 rotate: [-3.5, 3.5, -3.5],
@@ -373,7 +381,6 @@ export default function JarvisChickenAvatar({
             rightFootAnimate = { y: [-2, 0, -2], rotate: [4, 0, 4] };
             footTransition = { duration: 0.75, repeat: Infinity, ease: "easeInOut" };
         } else if (state === "listening") {
-            // Attentive lean-in with wings slightly perked
             bodyAnimate = {
                 y: [0, -3, 0],
                 rotate: [-2.5, -0.5, -2.5],
@@ -385,7 +392,6 @@ export default function JarvisChickenAvatar({
             rightWingAnimate = { rotate: [-10, -16, -10] };
             wingTransition = { duration: 1.4, repeat: Infinity, ease: "easeInOut" };
         } else if (hovered) {
-            // Friendly cute wave on hover
             bodyAnimate = { y: [0, -3.5, 0], rotate: [0, -2, 2, 0] };
             bodyTransition = { duration: 0.75, repeat: Infinity, ease: "easeInOut" };
             leftWingAnimate = { rotate: [6, 22, 6] };
@@ -398,7 +404,6 @@ export default function JarvisChickenAvatar({
             rightWingAnimate = { rotate: 2 };
             wingTransition = { duration: 0.5 };
         } else {
-            // Cozy resting pose faithful to mascota.png + subtle breathing & gentle wing flutter
             bodyAnimate = {
                 y: [0, -2.5, 0, -1.5, 0],
                 rotate: [0, 1.2, 0, -1.2, 0],
@@ -421,6 +426,7 @@ export default function JarvisChickenAvatar({
 
     const statusLabel = badgeText || STATE_LABELS[state] || STATE_LABELS.idle;
     const pixelStyle = { imageRendering: "pixelated" };
+    const isDark = surface === "dark";
 
     return (
         <div className={`inline-flex flex-col items-center select-none ${className}`}>
@@ -440,18 +446,17 @@ export default function JarvisChickenAvatar({
                           }
                         : undefined
                 }
-                whileHover={interactive ? { scale: 1.06 } : undefined}
-                whileTap={interactive ? { scale: 0.93 } : undefined}
+                whileHover={interactive ? { scale: 1.05 } : undefined}
+                whileTap={interactive ? { scale: 0.94 } : undefined}
                 style={{
                     width: dims.box,
                     height: dims.box,
-                    boxShadow: `0 0 ${size === "xl" ? 28 : 16}px ${palette.glow}`,
-                    background: palette.bg,
-                    borderColor: palette.primary,
                 }}
-                className={`relative grid place-items-center overflow-hidden rounded-full border-2 transition-colors duration-300 ${
+                className={`relative grid place-items-center rounded-full bg-white/30 backdrop-blur-[3px] transition-shadow duration-300 ${
+                    isDark ? "border border-white/15 bg-white/5" : "border border-ink/10"
+                } ${
                     interactive
-                        ? "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+                        ? "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/40 focus-visible:ring-offset-2"
                         : ""
                 }`}
             >
@@ -469,7 +474,6 @@ export default function JarvisChickenAvatar({
                         height: dims.chick * (1280 / 1080),
                     }}
                 >
-                    {/* Feet Layer */}
                     <motion.img
                         src={chickFootLeft}
                         alt=""
@@ -477,10 +481,7 @@ export default function JarvisChickenAvatar({
                         draggable={false}
                         animate={leftFootAnimate}
                         transition={footTransition}
-                        style={{
-                            ...pixelStyle,
-                            transformOrigin: "31% 90%",
-                        }}
+                        style={{ ...pixelStyle, transformOrigin: "31% 90%" }}
                         className="pointer-events-none absolute inset-0 h-full w-full object-contain"
                     />
                     <motion.img
@@ -490,14 +491,10 @@ export default function JarvisChickenAvatar({
                         draggable={false}
                         animate={rightFootAnimate}
                         transition={footTransition}
-                        style={{
-                            ...pixelStyle,
-                            transformOrigin: "69% 90%",
-                        }}
+                        style={{ ...pixelStyle, transformOrigin: "69% 90%" }}
                         className="pointer-events-none absolute inset-0 h-full w-full object-contain"
                     />
 
-                    {/* Upper Body Rig (Wings + Torso + Head + Blinking + Talking Beak move together) */}
                     <motion.div
                         animate={bodyAnimate}
                         transition={bodyTransition}
@@ -505,12 +502,11 @@ export default function JarvisChickenAvatar({
                             transformOrigin: "50% 78%",
                             filter:
                                 state === "muted"
-                                    ? "grayscale(0.55) brightness(0.82)"
-                                    : `drop-shadow(0 0 8px ${palette.glow})`,
+                                    ? "grayscale(0.45) brightness(0.88)"
+                                    : `drop-shadow(0 8px 18px ${palette.glow})`,
                         }}
                         className="relative h-full w-full"
                     >
-                        {/* Left Wing (rotates gently outward clockwise from shoulder 22% 56%) */}
                         <motion.img
                             src={chickWingLeft}
                             alt=""
@@ -518,14 +514,9 @@ export default function JarvisChickenAvatar({
                             draggable={false}
                             animate={leftWingAnimate}
                             transition={wingTransition}
-                            style={{
-                                ...pixelStyle,
-                                transformOrigin: "22% 56%",
-                            }}
+                            style={{ ...pixelStyle, transformOrigin: "22% 56%" }}
                             className="pointer-events-none absolute inset-0 h-full w-full object-contain"
                         />
-
-                        {/* Right Wing (rotates gently outward counter-clockwise from shoulder 78% 56%) */}
                         <motion.img
                             src={chickWingRight}
                             alt=""
@@ -533,14 +524,9 @@ export default function JarvisChickenAvatar({
                             draggable={false}
                             animate={rightWingAnimate}
                             transition={wingTransition}
-                            style={{
-                                ...pixelStyle,
-                                transformOrigin: "78% 56%",
-                            }}
+                            style={{ ...pixelStyle, transformOrigin: "78% 56%" }}
                             className="pointer-events-none absolute inset-0 h-full w-full object-contain"
                         />
-
-                        {/* Main Chicken Body + Glasses */}
                         <img
                             src={chickBody}
                             alt="Pollo JARVIS"
@@ -549,7 +535,6 @@ export default function JarvisChickenAvatar({
                             className="pointer-events-none relative h-full w-full object-contain"
                         />
 
-                        {/* Authentic Pixel-Art Happy Blink Overlay (^ ^) */}
                         {blinking && state !== "muted" && (
                             <img
                                 src={chickEyesBlink}
@@ -561,7 +546,6 @@ export default function JarvisChickenAvatar({
                             />
                         )}
 
-                        {/* Authentic Pixel-Art Chirping Beak Overlay when Speaking */}
                         {state === "speaking" && beakOpen && !shouldReduceMotion && (
                             <img
                                 src={chickBeakOpen}
@@ -573,14 +557,12 @@ export default function JarvisChickenAvatar({
                             />
                         )}
 
-                        {/* Sleepy pixel badge when muted */}
                         {state === "muted" && !shouldReduceMotion && (
                             <motion.span
                                 aria-hidden="true"
-                                animate={{ y: [0, -5, 0], opacity: [0.4, 1, 0.4] }}
+                                animate={{ y: [0, -5, 0], opacity: [0.4, 0.9, 0.4] }}
                                 transition={{ duration: 2.2, repeat: Infinity }}
-                                style={{ color: palette.badgeText }}
-                                className="pointer-events-none absolute -top-1 right-0 text-[10px] font-bold"
+                                className="pointer-events-none absolute -top-1 right-0 text-[10px] font-bold text-ink/60"
                             >
                                 zZ
                             </motion.span>
@@ -591,16 +573,15 @@ export default function JarvisChickenAvatar({
 
             {showStatus && (
                 <div
-                    style={{
-                        borderColor: palette.primary,
-                        backgroundColor: palette.bg,
-                        color: palette.badgeText,
-                    }}
-                    className="mt-2 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold tracking-wide shadow-sm"
+                    className={`mt-2.5 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold tracking-wide backdrop-blur-md ${
+                        isDark
+                            ? "border-white/20 bg-white/10 text-white"
+                            : "border-ink/12 bg-white/80 text-ink shadow-xs"
+                    }`}
                 >
                     <span
                         style={{ backgroundColor: palette.primary }}
-                        className={`size-2 rounded-full ${
+                        className={`size-1.5 rounded-full ${
                             state === "listening" || state === "speaking" || state === "thinking"
                                 ? "animate-pulse"
                                 : ""

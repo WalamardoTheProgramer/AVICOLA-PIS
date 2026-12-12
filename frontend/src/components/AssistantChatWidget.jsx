@@ -120,9 +120,8 @@ export default function AssistantChatWidget() {
                             }}
                             style={{
                                 transformOrigin: "bottom right",
-                                borderColor: palette.primary,
                             }}
-                            className="mb-3 flex h-[34rem] max-h-[calc(100dvh-7rem)] w-[calc(100vw-2rem)] max-w-md flex-col overflow-hidden rounded-[1.75rem] border bg-plaster shadow-[0_28px_70px_-20px_rgba(22,22,21,0.45)] sm:w-[26rem]"
+                            className="mb-3 flex h-[34rem] max-h-[calc(100dvh-7rem)] w-[calc(100vw-2rem)] max-w-md flex-col overflow-hidden rounded-[1.75rem] border border-ink/15 bg-plaster/95 shadow-[0_28px_70px_-20px_rgba(22,22,21,0.35)] backdrop-blur-xl sm:w-[26rem]"
                         >
                             {/* JARVIS HUD Header */}
                             <header className="bg-obsidian px-4 py-3.5 text-white">
@@ -133,6 +132,7 @@ export default function AssistantChatWidget() {
                                             audioLevel={audioLevel}
                                             theme={theme}
                                             size="xs"
+                                            surface="dark"
                                             interactive={false}
                                         />
                                         <div className="min-w-0">
@@ -579,6 +579,7 @@ export default function AssistantChatWidget() {
                         audioLevel={audioLevel}
                         theme={theme}
                         size="sm"
+                        surface="light"
                         onClick={() => setWidgetOpen((prev) => !prev)}
                         aria-label={widgetOpen ? "Cerrar Pollo JARVIS" : "Abrir Pollo JARVIS"}
                     />

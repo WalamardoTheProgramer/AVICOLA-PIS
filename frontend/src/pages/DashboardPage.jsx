@@ -12,13 +12,10 @@ import {
     YAxis,
 } from "recharts";
 import { motion } from "motion/react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import AppNavigation from "../components/AppNavigation.jsx";
-import AvicolaWorldExplorer from "../components/AvicolaWorldExplorer.jsx";
 import MascotGreeting from "../components/MascotGreeting.jsx";
-import UnseenShowcaseGallery from "../components/UnseenShowcaseGallery.jsx";
 import { cardClassName } from "../components/PageLayout.jsx";
-import sanctuaryHero from "../assets/images/scenes/sanctuary_hero.jpg";
 import { useSession } from "../context/SessionContext.jsx";
 import { api } from "../api.js";
 
@@ -109,7 +106,6 @@ function MetricCard({ label, value, detail }) {
 
 export default function DashboardPage() {
     const { user } = useSession();
-    const navigate = useNavigate();
     const [finca, setFinca] = useState(null);
     const [lots, setLots] = useState([]);
     const [selectedLotId, setSelectedLotId] = useState("");
@@ -221,7 +217,7 @@ export default function DashboardPage() {
             <AppNavigation />
             <main className="px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
                 <div className="mx-auto max-w-7xl space-y-7">
-                    {/* Obsidian Editorial Hero Banner */}
+                    {/* Serene Translucent Architectural Stage — JARVIS Centerpiece */}
                     <motion.section
                         initial={{ opacity: 0, y: 14 }}
                         animate={{ opacity: 1, y: 0 }}
@@ -229,51 +225,34 @@ export default function DashboardPage() {
                             duration: 0.48,
                             ease: [0.22, 1, 0.36, 1],
                         }}
-                        className="relative isolate overflow-hidden rounded-[2rem] border border-white/10 bg-obsidian px-6 py-8 text-white shadow-[0_24px_64px_-24px_rgba(22,22,21,0.6)] sm:px-10 sm:py-11"
+                        className="relative isolate overflow-hidden rounded-[2rem] border border-white/70 bg-white/46 px-6 py-8 text-ink shadow-[0_24px_60px_-28px_rgba(33,33,33,0.15)] backdrop-blur-md sm:px-10 sm:py-11"
                     >
-                        <motion.img
-                            src={sanctuaryHero}
-                            alt=""
-                            aria-hidden="true"
-                            animate={{ scale: [1.03, 1.1, 1.03] }}
-                            transition={{ duration: 20, repeat: Infinity, ease: "easeInOut" }}
-                            className="pointer-events-none absolute inset-0 -z-20 h-full w-full object-cover opacity-25 mix-blend-luminosity"
-                        />
-                        <div className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-obsidian via-obsidian/88 to-obsidian/65" />
-                        <div className="pointer-events-none absolute -right-20 -top-28 -z-10 size-80 rounded-full bg-light-green/15 blur-3xl" />
-                        <div className="pointer-events-none absolute -bottom-36 left-1/3 -z-10 size-72 rounded-full bg-olive/20 blur-3xl" />
-
-                        <div className="relative grid gap-8 md:grid-cols-[minmax(0,1fr)_14rem] md:items-center">
-                            <div className="min-w-0 max-w-2xl">
-                                <p className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/5 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-light-green">
-                                    <span className="size-1.5 rounded-full bg-light-green animate-pulse" />
-                                    {displayDate} · Panel central
+                        <div className="relative grid gap-8 md:grid-cols-[minmax(0,1fr)_auto] md:items-center lg:gap-12">
+                            <div className="min-w-0 max-w-xl">
+                                <p className="mb-3 inline-flex items-center gap-2 rounded-full border border-ink/12 bg-white/75 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-ink/75">
+                                    <span className="size-1.5 rounded-full bg-olive animate-pulse" />
+                                    {displayDate} · {finca?.nombre ?? "Finca avícola"}
                                 </p>
-                                <h1 className="wrap-break-word text-4xl font-bold tracking-tight sm:text-5xl sm:leading-[1.03]">
+                                <h1 className="wrap-break-word text-4xl font-bold tracking-tight text-ink sm:text-5xl sm:leading-[1.03]">
                                     Resumen de{" "}
-                                    <span className="font-editorial font-normal text-light-green">
+                                    <span className="font-editorial font-normal text-ink/90">
                                         tu finca
                                     </span>
                                 </h1>
-                                <p className="mt-4 max-w-xl text-sm leading-6 text-white/70 sm:text-base">
-                                    Supervisa el desempeño de tus lotes frente a la curva estándar y ejecuta diagnósticos instantáneos con JARVIS.
+                                <p className="mt-4 max-w-lg text-sm leading-6 text-ink/70 sm:text-base">
+                                    JARVIS supervisa tus lotes en tiempo real, compara las curvas zootécnicas y detecta desviaciones al instante.
                                 </p>
 
-                                <div className="mt-5 flex flex-wrap items-center gap-2 text-xs">
-                                    <span className="rounded-full border border-white/15 bg-white/8 px-3 py-1 font-semibold text-white">
-                                        {finca?.nombre ?? "Cargando finca..."}
-                                    </span>
-                                    {finca?.zona_region && (
-                                        <span className="rounded-full border border-white/10 px-3 py-1 text-white/65">
-                                            {finca.zona_region}
-                                        </span>
-                                    )}
-                                </div>
+                                {finca?.zona_region && (
+                                    <p className="mt-3 text-xs font-semibold uppercase tracking-[0.16em] text-ink/50">
+                                        Región: {finca.zona_region}
+                                    </p>
+                                )}
 
                                 <div className="mt-7 flex flex-wrap gap-3">
                                     <Link
                                         to="/registro-diario"
-                                        className="group inline-flex min-h-11 items-center justify-center rounded-full bg-white px-6 py-2.5 text-sm font-semibold text-ink transition hover:bg-light-green focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-obsidian"
+                                        className="group inline-flex min-h-11 items-center justify-center rounded-full bg-ink px-6 py-2.5 text-sm font-semibold text-plaster transition hover:bg-olive hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2"
                                     >
                                         <span className="pill-roll-track">
                                             <span className="pill-roll-primary">
@@ -286,9 +265,15 @@ export default function DashboardPage() {
                                     </Link>
                                     <Link
                                         to="/lotes"
-                                        className="group inline-flex min-h-11 items-center justify-center rounded-full border border-white/25 px-6 py-2.5 text-sm font-semibold text-white transition hover:border-white hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                                        className="inline-flex min-h-11 items-center justify-center rounded-full border border-ink/20 bg-white/75 px-6 py-2.5 text-sm font-semibold text-ink transition hover:border-ink hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
                                     >
-                                        <span>Gestionar lotes ↘</span>
+                                        Gestionar lotes ↘
+                                    </Link>
+                                    <Link
+                                        to="/asistente"
+                                        className="inline-flex min-h-11 items-center justify-center rounded-full border border-ink/15 bg-cream/80 px-5 py-2.5 text-sm font-semibold text-ink transition hover:border-ink hover:bg-cream"
+                                    >
+                                        Estudio JARVIS ↘
                                     </Link>
                                 </div>
                             </div>
@@ -823,14 +808,6 @@ export default function DashboardPage() {
                                     </ul>
                                 )}
                             </motion.section>
-
-                            <UnseenShowcaseGallery />
-
-                            <AvicolaWorldExplorer
-                                fincaNombre={finca?.nombre || "Gestión Avícola"}
-                                activeLots={activeLots}
-                                onNavigateRoute={(path) => navigate(path)}
-                            />
                         </>
                     )}
                 </div>
