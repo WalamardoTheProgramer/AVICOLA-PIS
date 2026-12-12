@@ -7,7 +7,7 @@ const pageEntryTransition = {
 };
 
 export const cardClassName =
-    "rounded-[1.35rem] border border-ink/10 bg-white/85 backdrop-blur-sm shadow-[0_14px_34px_-22px_rgba(33,33,33,0.16)]";
+    "rounded-[1.35rem] border border-ink/10 bg-white/76 backdrop-blur-md shadow-[0_14px_34px_-22px_rgba(33,33,33,0.16)]";
 
 export const fieldLabelClassName =
     "grid gap-1.5 text-xs font-bold uppercase tracking-[0.1em] text-ink/75";

@@ -1,11 +1,15 @@
 import { useEffect, useRef } from "react";
 import { useReducedMotion } from "motion/react";
+import colonnadeWaterBg from "../assets/images/scenes/colonnade_water_bg.jpg";
 
 /**
- * Full-viewport ambient architectural light & organic geometric canvas
- * inspired by Unseen Studio® surface atmosphere.
+ * Living Unseen-inspired architectural colonnade & interactive water pool engine.
+ * - Mouse-reactive depth parallax on the sunlit plaster arches
+ * - Perspective concentric water ripples + effervescent bubbling ("burbujeo") on move & click
+ * - Gentle fluttering silhouettes drifting through the misty center
  */
-export default function ArchitecturalBackdrop({ variant = "plaster" }) {
+export default function ArchitecturalBackdrop() {
+    const bgImgRef = useRef(null);
     const canvasRef = useRef(null);
     const shouldReduceMotion = useReducedMotion();
 
@@ -18,12 +22,30 @@ export default function ArchitecturalBackdrop({ variant = "plaster" }) {
         let width = window.innerWidth;
         let height = window.innerHeight;
         let dpr = Math.min(window.devicePixelRatio || 1, 2);
-        let pointerX = 0.5;
-        let pointerY = 0.4;
-        let smoothX = 0.5;
-        let smoothY = 0.4;
+
+        let targetPx = 0.5;
+        let targetPy = 0.5;
+        let smoothPx = 0.5;
+        let smoothPy = 0.5;
+        let lastMoveTime = 0;
+        let lastRippleX = -999;
+        let lastRippleY = -999;
         let t = 0;
         let rafId = 0;
+
+        const ripples = [];
+        const bubbles = [];
+
+        // Graceful sunlit particles / distant white birds gliding through arches
+        const flutterers = Array.from({ length: 18 }, (_, i) => ({
+            x: Math.random() * width,
+            y: height * (0.06 + Math.random() * 0.42),
+            vx: (0.28 + Math.random() * 0.42) * (i % 2 === 0 ? 1 : -1),
+            size: 2.8 + Math.random() * 3.4,
+            phase: Math.random() * Math.PI * 2,
+            flapSpeed: 3.5 + Math.random() * 2.5,
+            alpha: 0.25 + Math.random() * 0.35,
+        }));
 
         const resize = () => {
             width = window.innerWidth;
@@ -34,102 +56,228 @@ export default function ArchitecturalBackdrop({ variant = "plaster" }) {
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         };
 
+        const spawnRipple = (x, y, strength = 1, isClick = false) => {
+            const inWaterZone = y > height * 0.46;
+            const ringCount = isClick ? 3 : 1;
+            for (let k = 0; k < ringCount; k++) {
+                ripples.push({
+                    x,
+                    y,
+                    radius: 4 + k * 7,
+                    maxRadius: (isClick ? 125 : 68) * strength + k * 24,
+                    speed: (isClick ? 2.6 : 1.75) - k * 0.28,
+                    alpha: isClick ? 0.65 - k * 0.14 : inWaterZone ? 0.42 : 0.24,
+                    aspect: inWaterZone ? 0.34 : 0.44,
+                    lineWidth: isClick ? 1.8 - k * 0.35 : 1.2,
+                });
+            }
+
+            // Spawn effervescent water bubbles ("burbujeo")
+            const bubbleCount = isClick ? (inWaterZone ? 16 : 10) : inWaterZone ? 3 : 1;
+            for (let b = 0; b < bubbleCount; b++) {
+                bubbles.push({
+                    x: x + (Math.random() - 0.5) * (isClick ? 44 : 18),
+                    y: y + (Math.random() - 0.5) * (isClick ? 18 : 8),
+                    vy: -(0.7 + Math.random() * (isClick ? 1.8 : 1.1)),
+                    vx: (Math.random() - 0.5) * (isClick ? 0.9 : 0.4),
+                    r: (isClick ? 2.2 : 1.5) + Math.random() * (isClick ? 4.8 : 2.8),
+                    life: 1,
+                    decay: 0.012 + Math.random() * 0.015,
+                    wobble: Math.random() * Math.PI * 2,
+                });
+            }
+
+            // Cap array sizes for consistent 60fps
+            if (ripples.length > 48) ripples.splice(0, ripples.length - 48);
+            if (bubbles.length > 110) bubbles.splice(0, bubbles.length - 110);
+        };
+
         const onPointerMove = (e) => {
             if (width <= 0 || height <= 0) return;
-            pointerX = e.clientX / width;
-            pointerY = e.clientY / height;
+            targetPx = e.clientX / width;
+            targetPy = e.clientY / height;
+
+            if (shouldReduceMotion) return;
+            const now = performance.now();
+            const dist = Math.hypot(e.clientX - lastRippleX, e.clientY - lastRippleY);
+            if (now - lastMoveTime > 42 && dist > 18) {
+                lastMoveTime = now;
+                lastRippleX = e.clientX;
+                lastRippleY = e.clientY;
+                spawnRipple(e.clientX, e.clientY, 0.9, false);
+            }
+        };
+
+        const onPointerDown = (e) => {
+            if (shouldReduceMotion) return;
+            spawnRipple(e.clientX, e.clientY, 1.15, true);
         };
 
         resize();
         window.addEventListener("resize", resize);
         window.addEventListener("pointermove", onPointerMove, { passive: true });
+        window.addEventListener("pointerdown", onPointerDown, { passive: true });
 
-        const isDark = variant === "obsidian";
+        const drawFrame = () => {
+            t += shouldReduceMotion ? 0 : 0.016;
+            smoothPx += (targetPx - smoothPx) * 0.055;
+            smoothPy += (targetPy - smoothPy) * 0.055;
 
-        const draw = () => {
-            t += shouldReduceMotion ? 0 : 0.0055;
-            smoothX += (pointerX - smoothX) * 0.045;
-            smoothY += (pointerY - smoothY) * 0.045;
+            // Smooth 3D architectural parallax shift on the colonnade photo
+            if (bgImgRef.current) {
+                const shiftX = (0.5 - smoothPx) * 26;
+                const shiftY = (0.5 - smoothPy) * 16;
+                bgImgRef.current.style.transform = `translate3d(${shiftX}px, ${shiftY}px, 0) scale(1.06)`;
+            }
 
             ctx.clearRect(0, 0, width, height);
 
-            const px = (smoothX - 0.5) * 48;
-            const py = (smoothY - 0.5) * 36;
+            // Subtle sunlit caustics shimmer on lower water pool surface
+            if (!shouldReduceMotion) {
+                const waterTop = height * 0.64;
+                for (let s = 0; s < 5; s++) {
+                    const waveY = waterTop + ((s + 0.5) / 5) * (height - waterTop);
+                    const waveX = width * 0.5 + Math.sin(t * 0.65 + s * 1.4) * (width * 0.14);
+                    const grad = ctx.createRadialGradient(
+                        waveX,
+                        waveY,
+                        4,
+                        waveX,
+                        waveY,
+                        width * 0.22,
+                    );
+                    grad.addColorStop(0, "rgba(255, 255, 255, 0.22)");
+                    grad.addColorStop(0.5, "rgba(197, 216, 157, 0.08)");
+                    grad.addColorStop(1, "rgba(255, 255, 255, 0)");
+                    ctx.save();
+                    ctx.scale(1, 0.35);
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.arc(waveX, waveY / 0.35, width * 0.22, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
 
-            // Soft sunlit caustic radial bloom 1 (olive/sage highlight)
-            const g1x = width * 0.78 + px * 0.8 + Math.sin(t) * 28;
-            const g1y = height * 0.18 + py * 0.8 + Math.cos(t * 0.8) * 22;
-            const g1 = ctx.createRadialGradient(g1x, g1y, 10, g1x, g1y, Math.max(width, height) * 0.46);
-            if (isDark) {
-                g1.addColorStop(0, "rgba(197, 216, 157, 0.11)");
-                g1.addColorStop(0.55, "rgba(137, 152, 109, 0.04)");
-                g1.addColorStop(1, "rgba(0, 0, 0, 0)");
-            } else {
-                g1.addColorStop(0, "rgba(197, 216, 157, 0.34)");
-                g1.addColorStop(0.5, "rgba(230, 221, 210, 0.28)");
-                g1.addColorStop(1, "rgba(244, 239, 234, 0)");
+                // Fluttering silhouettes gliding calmly across upper mist
+                for (const f of flutterers) {
+                    f.x += f.vx;
+                    if (f.x < -30) f.x = width + 30;
+                    if (f.x > width + 30) f.x = -30;
+                    const fy = f.y + Math.sin(t * 1.2 + f.phase) * 9;
+                    const wingSpan = f.size;
+                    const flapY = Math.sin(t * f.flapSpeed + f.phase) * (f.size * 0.65);
+
+                    ctx.save();
+                    ctx.strokeStyle = `rgba(33, 33, 33, ${f.alpha})`;
+                    ctx.lineWidth = 1.2;
+                    ctx.lineCap = "round";
+                    ctx.beginPath();
+                    ctx.moveTo(f.x - wingSpan, fy - flapY);
+                    ctx.quadraticCurveTo(f.x - wingSpan * 0.4, fy - wingSpan * 0.35, f.x, fy);
+                    ctx.quadraticCurveTo(f.x + wingSpan * 0.4, fy - wingSpan * 0.35, f.x + wingSpan, fy - flapY);
+                    ctx.stroke();
+                    ctx.restore();
+                }
             }
-            ctx.fillStyle = g1;
-            ctx.fillRect(0, 0, width, height);
 
-            // Soft warm sand/travertine bloom 2
-            const g2x = width * 0.22 - px * 0.6 + Math.cos(t * 0.7) * 24;
-            const g2y = height * 0.76 - py * 0.6 + Math.sin(t * 0.6) * 20;
-            const g2 = ctx.createRadialGradient(g2x, g2y, 10, g2x, g2y, Math.max(width, height) * 0.42);
-            if (isDark) {
-                g2.addColorStop(0, "rgba(245, 158, 11, 0.07)");
-                g2.addColorStop(1, "rgba(0, 0, 0, 0)");
-            } else {
-                g2.addColorStop(0, "rgba(234, 217, 210, 0.55)");
-                g2.addColorStop(0.55, "rgba(239, 232, 223, 0.25)");
-                g2.addColorStop(1, "rgba(244, 239, 234, 0)");
+            // Concentric perspective water ripples with subtle chromatic edge
+            for (let i = ripples.length - 1; i >= 0; i--) {
+                const rp = ripples[i];
+                rp.radius += rp.speed;
+                const progress = rp.radius / rp.maxRadius;
+                const alpha = rp.alpha * Math.max(0, 1 - progress);
+
+                if (progress >= 1 || alpha <= 0.01) {
+                    ripples.splice(i, 1);
+                    continue;
+                }
+
+                const rx = rp.radius;
+                const ry = rp.radius * rp.aspect;
+
+                // Subtle cyan chromatic outer refraction ring
+                ctx.beginPath();
+                ctx.ellipse(rp.x + 1.2, rp.y, rx, ry, 0, 0, Math.PI * 2);
+                ctx.strokeStyle = `rgba(120, 196, 212, ${alpha * 0.55})`;
+                ctx.lineWidth = rp.lineWidth;
+                ctx.stroke();
+
+                // Crisp bright sunlit water crest ring
+                ctx.beginPath();
+                ctx.ellipse(rp.x, rp.y, rx, ry, 0, 0, Math.PI * 2);
+                ctx.strokeStyle = `rgba(255, 255, 255, ${alpha * 0.95})`;
+                ctx.lineWidth = rp.lineWidth;
+                ctx.stroke();
+
+                // Delicate dark shadow trough just inside crest
+                if (rx > 8) {
+                    ctx.beginPath();
+                    ctx.ellipse(rp.x, rp.y + 0.8, rx * 0.9, ry * 0.9, 0, 0, Math.PI * 2);
+                    ctx.strokeStyle = `rgba(60, 74, 68, ${alpha * 0.25})`;
+                    ctx.lineWidth = 0.8;
+                    ctx.stroke();
+                }
             }
-            ctx.fillStyle = g2;
-            ctx.fillRect(0, 0, width, height);
 
-            // Architectural parabolic & orbital hairline geometry
-            ctx.save();
-            ctx.strokeStyle = isDark ? "rgba(255, 255, 255, 0.05)" : "rgba(33, 33, 33, 0.055)";
-            ctx.lineWidth = 1;
+            // Effervescent rising water bubbles ("burbujeo")
+            for (let i = bubbles.length - 1; i >= 0; i--) {
+                const b = bubbles[i];
+                b.x += b.vx + Math.sin(t * 5 + b.wobble) * 0.32;
+                b.y += b.vy;
+                b.life -= b.decay;
 
-            const archCx = width * 0.52 + px * 0.35;
-            const archCy = height * 0.5 + py * 0.35;
-            const archR = Math.min(width, height) * 0.38;
+                if (b.life <= 0) {
+                    bubbles.splice(i, 1);
+                    continue;
+                }
 
-            ctx.beginPath();
-            ctx.arc(archCx, archCy, archR, 0, Math.PI * 2);
-            ctx.stroke();
+                const a = Math.max(0, b.life);
+                // Translucent bubble fill + rim
+                ctx.beginPath();
+                ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 255, 255, ${a * 0.26})`;
+                ctx.fill();
+                ctx.strokeStyle = `rgba(255, 255, 255, ${a * 0.78})`;
+                ctx.lineWidth = 0.9;
+                ctx.stroke();
 
-            ctx.beginPath();
-            ctx.ellipse(
-                archCx,
-                archCy,
-                archR * 1.42,
-                archR * 0.52,
-                -0.18 + Math.sin(t * 0.4) * 0.04,
-                0,
-                Math.PI * 2,
-            );
-            ctx.stroke();
-            ctx.restore();
+                // Tiny specular glint dot on upper-left of bubble
+                ctx.beginPath();
+                ctx.arc(b.x - b.r * 0.3, b.y - b.r * 0.3, Math.max(0.7, b.r * 0.25), 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 255, 255, ${a * 0.92})`;
+                ctx.fill();
+            }
 
             if (!shouldReduceMotion) {
-                rafId = window.requestAnimationFrame(draw);
+                rafId = window.requestAnimationFrame(drawFrame);
             }
         };
 
-        draw();
+        drawFrame();
         return () => {
             window.cancelAnimationFrame(rafId);
             window.removeEventListener("resize", resize);
             window.removeEventListener("pointermove", onPointerMove);
+            window.removeEventListener("pointerdown", onPointerDown);
         };
-    }, [shouldReduceMotion, variant]);
+    }, [shouldReduceMotion]);
 
     return (
-        <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
-            <canvas ref={canvasRef} className="h-full w-full" />
-            <div className="unseen-grain absolute inset-0 opacity-[0.028] mix-blend-multiply" />
+        <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#EFECE7]">
+            {/* Sunlit Arched Colonnade & Water Pool Photography Layer */}
+            <img
+                ref={bgImgRef}
+                src={colonnadeWaterBg}
+                alt=""
+                className="h-full w-full object-cover opacity-90 transition-transform duration-75 ease-out"
+                style={{ transform: "scale(1.06)", willChange: "transform" }}
+            />
+            {/* Soft Bright Mist Diffusion so UI typography stays crisp while arches & water shine */}
+            <div className="absolute inset-0 bg-gradient-to-b from-[#F4F1EC]/44 via-[#F4F1EC]/22 to-[#EAE5DD]/16" />
+            {/* Interactive Water Ripples, Bubbles & Gliding Birds Canvas */}
+            <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
+            {/* Subtle Unseen Film Grain */}
+            <div className="unseen-grain absolute inset-0 opacity-[0.03] mix-blend-multiply" />
         </div>
     );
 }

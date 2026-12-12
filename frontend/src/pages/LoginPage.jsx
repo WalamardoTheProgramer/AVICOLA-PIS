@@ -70,9 +70,9 @@ export default function LoginPage() {
     }
 
     return (
-        <main className="min-h-screen bg-plaster text-ink">
+        <main className="min-h-screen text-ink">
             <section className="grid min-h-screen w-full lg:grid-cols-[1.02fr_0.98fr]">
-                {/* Left Editorial Gate */}
+                {/* Left Editorial Gate over translucent colonnade water canvas */}
                 <motion.div
                     initial={{ opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -108,7 +108,7 @@ export default function LoginPage() {
                         </span>
                     </header>
 
-                    <div className="mx-auto my-auto w-full max-w-md py-12">
+                    <div className="mx-auto my-auto w-full max-w-md rounded-[2rem] border border-white/60 bg-white/60 p-7 shadow-[0_24px_56px_-24px_rgba(33,33,33,0.18)] backdrop-blur-md sm:p-9">
                         <p className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.22em] text-ink/60">
                             <span className="size-1.5 rounded-full bg-olive" />
                             00 · Portal de finca

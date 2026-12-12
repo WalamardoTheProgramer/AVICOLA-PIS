@@ -42,7 +42,7 @@ function AppRoutes() {
     }, [location.pathname, navigationType, lenis]);
 
     return (
-        <div className="relative min-h-screen bg-plaster text-ink">
+        <div className="relative min-h-screen text-ink">
             <ArchitecturalBackdrop />
             <CustomCursor />
             <div className="relative z-10">
