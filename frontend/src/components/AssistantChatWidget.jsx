@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useJarvis } from "../context/JarvisContext.jsx";
 import JarvisChickenAvatar, { JARVIS_THEMES } from "./JarvisChickenAvatar.jsx";
 import JarvisHologramModal from "./JarvisHologramModal.jsx";
@@ -19,8 +19,16 @@ function fileToBase64(file) {
     });
 }
 
+const QUICK_PROMPTS = [
+    { label: "JARVIS, preséntate", tag: "Feria" },
+    { label: "Analiza mis lotes activos y desviaciones", tag: "Diagnóstico" },
+    { label: "Revisa los indicadores recientes", tag: "Reportes" },
+    { label: "Cambia tu color a salvia", tag: "Estilo" },
+];
+
 export default function AssistantChatWidget() {
     const navigate = useNavigate();
+    const shouldReduceMotion = useReducedMotion();
     const {
         theme,
         setTheme,
@@ -48,11 +56,12 @@ export default function AssistantChatWidget() {
 
     const [draft, setDraft] = useState("");
     const [attachments, setAttachments] = useState([]);
+    const [showConfig, setShowConfig] = useState(false);
     const inputRef = useRef(null);
     const fileInputRef = useRef(null);
     const conversationRef = useRef(null);
 
-    const palette = JARVIS_THEMES[theme] ?? JARVIS_THEMES.gold;
+    const palette = JARVIS_THEMES[theme] ?? JARVIS_THEMES.olive;
 
     useEffect(() => {
         if (widgetOpen) {
@@ -62,10 +71,12 @@ export default function AssistantChatWidget() {
 
     useEffect(() => {
         if (widgetOpen && conversationRef.current) {
-            conversationRef.current.scrollTop =
-                conversationRef.current.scrollHeight;
+            conversationRef.current.scrollTo({
+                top: conversationRef.current.scrollHeight,
+                behavior: shouldReduceMotion ? "auto" : "smooth",
+            });
         }
-    }, [messages, widgetOpen]);
+    }, [messages, jarvisState, widgetOpen, shouldReduceMotion]);
 
     async function handleFileSelect(event) {
         const files = Array.from(event.target.files || []);
@@ -95,7 +106,19 @@ export default function AssistantChatWidget() {
     }
 
     const isListening = jarvisState === "listening";
-    const isBusy = jarvisState === "thinking" || jarvisState === "speaking";
+    const isThinking = jarvisState === "thinking";
+    const isSpeaking = jarvisState === "speaking";
+    const isBusy = isThinking || isSpeaking;
+
+    const statusCopy = isListening
+        ? "Escuchando su voz…"
+        : isThinking
+          ? "Analizando consulta…"
+          : isSpeaking
+            ? "Hablando…"
+            : bridgeStatus.online
+              ? "En línea · Finca y consultas"
+              : "Puente desconectado";
 
     return (
         <>
@@ -111,59 +134,54 @@ export default function AssistantChatWidget() {
                             onKeyDown={(e) => {
                                 if (e.key === "Escape") setWidgetOpen(false);
                             }}
-                            initial={{ opacity: 0, y: 16, scale: 0.96 }}
+                            initial={{ opacity: 0, y: 18, scale: 0.95 }}
                             animate={{ opacity: 1, y: 0, scale: 1 }}
-                            exit={{ opacity: 0, y: 10, scale: 0.96 }}
+                            exit={{ opacity: 0, y: 12, scale: 0.95 }}
                             transition={{
-                                duration: 0.22,
+                                duration: shouldReduceMotion ? 0 : 0.28,
                                 ease: [0.22, 1, 0.36, 1],
                             }}
-                            style={{
-                                transformOrigin: "bottom right",
-                            }}
-                            className="mb-3 flex h-[34rem] max-h-[calc(100dvh-7rem)] w-[calc(100vw-2rem)] max-w-md flex-col overflow-hidden rounded-[1.75rem] border border-ink/15 bg-plaster/95 shadow-[0_28px_70px_-20px_rgba(22,22,21,0.35)] backdrop-blur-xl sm:w-[26rem]"
+                            style={{ transformOrigin: "bottom right" }}
+                            className="mb-3 flex h-[36rem] max-h-[calc(100dvh-6.5rem)] w-[calc(100vw-2rem)] max-w-md flex-col overflow-hidden rounded-[1.85rem] border border-ink/14 bg-plaster/95 text-ink shadow-[0_28px_72px_-20px_rgba(22,22,21,0.34)] backdrop-blur-xl sm:w-[26.5rem]"
                         >
-                            {/* JARVIS HUD Header */}
-                            <header className="bg-obsidian px-4 py-3.5 text-white">
+                            {/* Clean Light-Glass Architectural Header (JARVIS Protagonist, Zero Clutter) */}
+                            <header className="border-b border-ink/10 bg-white/85 px-4 py-3 backdrop-blur-md">
                                 <div className="flex items-center justify-between gap-2">
                                     <div className="flex min-w-0 items-center gap-3">
                                         <JarvisChickenAvatar
                                             state={jarvisState}
                                             audioLevel={audioLevel}
                                             theme={theme}
-                                            size="xs"
-                                            surface="dark"
+                                            size="sm"
+                                            surface="light"
                                             interactive={false}
                                         />
                                         <div className="min-w-0">
-                                            <div className="flex items-center gap-2">
+                                            <div className="flex items-baseline gap-1.5">
                                                 <h2
                                                     id="assistant-chat-title"
-                                                    style={{ color: palette.primary }}
-                                                    className="truncate text-sm font-bold tracking-wide"
+                                                    className="truncate text-base font-bold tracking-tight text-ink"
                                                 >
-                                                    JARVIS Avícola
+                                                    JARVIS
                                                 </h2>
-                                                <span
-                                                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                                                        bridgeStatus.online
-                                                            ? "bg-emerald-500/20 text-emerald-300"
-                                                            : "bg-amber-500/20 text-amber-300"
-                                                    }`}
-                                                >
-                                                    {bridgeStatus.online
-                                                        ? `${bridgeStatus.toolsCount} tools`
-                                                        : "Desconectado"}
+                                                <span className="font-editorial text-lg text-ink/85">
+                                                    avícola
                                                 </span>
                                             </div>
-                                            <p className="truncate text-[11px] text-white/70">
-                                                {jarvisState === "listening"
-                                                    ? "Escuchando su voz…"
-                                                    : jarvisState === "thinking"
-                                                      ? "Ejecutando y analizando…"
-                                                      : jarvisState === "speaking"
-                                                        ? "Hablando…"
-                                                        : "Finca Avícola · Consultas IA"}
+                                            <p className="flex items-center gap-1.5 truncate text-[11px] font-medium text-ink/65">
+                                                <span
+                                                    style={{
+                                                        backgroundColor: bridgeStatus.online
+                                                            ? palette.primary
+                                                            : "#d97706",
+                                                    }}
+                                                    className={`size-1.5 shrink-0 rounded-full ${
+                                                        isListening || isBusy || liveMode
+                                                            ? "animate-pulse"
+                                                            : ""
+                                                    }`}
+                                                />
+                                                <span className="truncate">{statusCopy}</span>
                                             </p>
                                         </div>
                                     </div>
@@ -171,53 +189,52 @@ export default function AssistantChatWidget() {
                                     <div className="flex shrink-0 items-center gap-1">
                                         <button
                                             type="button"
+                                            onClick={() => setShowConfig((s) => !s)}
+                                            aria-expanded={showConfig}
+                                            title="Ajustes de voz y color"
+                                            className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
+                                                showConfig
+                                                    ? "border-ink bg-ink text-plaster"
+                                                    : "border-ink/15 bg-white text-ink/80 hover:border-ink hover:text-ink"
+                                            }`}
+                                        >
+                                            Ajustes
+                                        </button>
+                                        <button
+                                            type="button"
                                             onClick={() => {
                                                 setWidgetOpen(false);
                                                 navigate("/asistente");
                                             }}
-                                            title="Abrir Centro de Control JARVIS"
-                                            className="rounded-lg border border-white/15 px-2 py-1 text-[11px] font-semibold text-white/80 transition hover:bg-white/10 hover:text-white"
+                                            title="Abrir Estudio JARVIS"
+                                            className="rounded-full border border-ink/15 bg-white px-2.5 py-1 text-[11px] font-semibold text-ink/80 transition hover:border-ink hover:text-ink"
                                         >
-                                            Expandir
+                                            Expandir ↗
                                         </button>
                                         <button
                                             type="button"
                                             onClick={() => setWidgetOpen(false)}
-                                            aria-label="Cerrar asistente JARVIS"
-                                            className="grid size-8 place-items-center rounded-lg text-white/75 transition hover:bg-white/10 hover:text-white"
+                                            aria-label="Cerrar chat JARVIS"
+                                            className="grid size-7 place-items-center rounded-full text-ink/60 transition hover:bg-ink/8 hover:text-ink"
                                         >
                                             ✕
                                         </button>
                                     </div>
                                 </div>
 
-                                {/* Controls & Theme bar */}
-                                <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2">
-                                    <div className="flex items-center gap-1.5">
-                                        {Object.entries(JARVIS_THEMES).map(([key, pal]) => (
-                                            <button
-                                                key={key}
-                                                type="button"
-                                                title={pal.label}
-                                                aria-label={`Tema ${pal.label}`}
-                                                onClick={() => setTheme(key)}
-                                                style={{ backgroundColor: pal.primary }}
-                                                className={`size-3.5 rounded-full transition ${
-                                                    theme === key
-                                                        ? "ring-2 ring-white ring-offset-1 ring-offset-slate-950 scale-110"
-                                                        : "opacity-65 hover:opacity-100"
-                                                }`}
-                                            />
-                                        ))}
-                                    </div>
+                                {/* Quick Live Voice Bar */}
+                                <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-ink/8 pt-2">
+                                    <span className="truncate text-[10px] font-bold uppercase tracking-[0.16em] text-ink/45">
+                                        Texto o comando de voz
+                                    </span>
                                     <div className="flex items-center gap-1.5">
                                         <button
                                             type="button"
                                             onClick={() => setTtsEnabled(!ttsEnabled)}
-                                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${
+                                            className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition ${
                                                 ttsEnabled
-                                                    ? "bg-white/15 text-white"
-                                                    : "bg-white/5 text-white/50"
+                                                    ? "border-ink/20 bg-cream text-ink"
+                                                    : "border-ink/10 bg-white text-ink/45"
                                             }`}
                                         >
                                             {ttsEnabled ? "Voz ON" : "Voz OFF"}
@@ -227,8 +244,8 @@ export default function AssistantChatWidget() {
                                             onClick={toggleLiveMode}
                                             className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${
                                                 liveMode
-                                                    ? "bg-red-500 text-white animate-pulse"
-                                                    : "bg-white/10 text-white/80 hover:bg-white/20"
+                                                    ? "bg-red-600 text-white animate-pulse"
+                                                    : "bg-ink text-plaster hover:bg-olive hover:text-ink"
                                             }`}
                                         >
                                             {liveMode ? "Modo Vivo ON" : "Modo Vivo"}
@@ -237,7 +254,7 @@ export default function AssistantChatWidget() {
                                             <button
                                                 type="button"
                                                 onClick={stopAllAudio}
-                                                className="rounded-full bg-red-500/20 px-2 py-0.5 text-[11px] font-semibold text-red-200 hover:bg-red-500/40"
+                                                className="rounded-full border border-red-300 bg-red-50 px-2.5 py-0.5 text-[11px] font-semibold text-red-700 hover:bg-red-100"
                                             >
                                                 Stop
                                             </button>
@@ -245,76 +262,117 @@ export default function AssistantChatWidget() {
                                     </div>
                                 </div>
 
-                                {/* Voice Selector Row */}
-                                <div className="mt-2 grid gap-1.5">
-                                    <div className="flex items-center gap-2">
-                                        <label
-                                            htmlFor="widget-voice-select"
-                                            className="shrink-0 text-[11px] font-semibold text-white/65"
+                                {/* Collapsible Voice & Aura Drawer (Keeps chat roomy!) */}
+                                <AnimatePresence initial={false}>
+                                    {showConfig && (
+                                        <motion.div
+                                            initial={{ opacity: 0, height: 0 }}
+                                            animate={{ opacity: 1, height: "auto" }}
+                                            exit={{ opacity: 0, height: 0 }}
+                                            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                                            className="overflow-hidden"
                                         >
-                                            Voz:
-                                        </label>
-                                        <select
-                                            id="widget-voice-select"
-                                            value={voice}
-                                            onChange={(e) => setVoice(e.target.value)}
-                                            className="min-w-0 flex-1 rounded-lg border border-white/15 bg-slate-900 px-2 py-1 text-[11px] font-medium text-white outline-none focus:border-white/40"
-                                        >
-                                            {voicesList.map((v) => (
-                                                <option key={v.id} value={v.id}>
-                                                    {v.label}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </div>
-                                    {voice === "fish_audio" && (
-                                        <div className="flex items-center gap-2">
-                                            <label
-                                                htmlFor="widget-fish-model-select"
-                                                className="shrink-0 text-[11px] font-semibold text-white/65"
-                                            >
-                                                Clon:
-                                            </label>
-                                            <select
-                                                id="widget-fish-model-select"
-                                                value={fishModelId}
-                                                onChange={(e) => setFishModelId(e.target.value)}
-                                                className="min-w-0 flex-1 rounded-lg border border-white/15 bg-slate-900 px-2 py-1 text-[11px] font-medium text-white outline-none focus:border-white/40"
-                                            >
-                                                {fishModelsList.map((m) => (
-                                                    <option key={m.id} value={m.id}>
-                                                        {m.label}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        </div>
+                                            <div className="mt-2.5 space-y-2.5 rounded-2xl border border-ink/10 bg-plaster/75 p-3">
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <span className="text-[10px] font-bold uppercase tracking-wider text-ink/60">
+                                                        Aura
+                                                    </span>
+                                                    <div className="flex items-center gap-1.5">
+                                                        {Object.entries(JARVIS_THEMES).map(([key, pal]) => (
+                                                            <button
+                                                                key={key}
+                                                                type="button"
+                                                                title={pal.label}
+                                                                aria-label={`Tema ${pal.label}`}
+                                                                onClick={() => setTheme(key)}
+                                                                style={{ backgroundColor: pal.primary }}
+                                                                className={`size-4 rounded-full transition ${
+                                                                    theme === key
+                                                                        ? "ring-2 ring-ink ring-offset-2 ring-offset-plaster scale-110"
+                                                                        : "opacity-70 hover:opacity-100"
+                                                                }`}
+                                                            />
+                                                        ))}
+                                                    </div>
+                                                </div>
+
+                                                <label className="grid gap-1 text-[11px] font-semibold text-ink/70">
+                                                    Voz de JARVIS
+                                                    <select
+                                                        id="widget-voice-select"
+                                                        value={voice}
+                                                        onChange={(e) => setVoice(e.target.value)}
+                                                        className="w-full min-w-0 truncate rounded-xl border border-ink/15 bg-white px-2.5 py-1.5 text-xs font-medium text-ink outline-none focus:border-ink"
+                                                    >
+                                                        {voicesList.map((v) => (
+                                                            <option key={v.id} value={v.id}>
+                                                                {v.label}
+                                                            </option>
+                                                        ))}
+                                                    </select>
+                                                </label>
+
+                                                {voice === "fish_audio" && (
+                                                    <label className="grid gap-1 text-[11px] font-semibold text-ink/70">
+                                                        Modelo Clon
+                                                        <select
+                                                            id="widget-fish-model-select"
+                                                            value={fishModelId}
+                                                            onChange={(e) => setFishModelId(e.target.value)}
+                                                            className="w-full min-w-0 truncate rounded-xl border border-ink/15 bg-white px-2.5 py-1.5 text-xs font-medium text-ink outline-none focus:border-ink"
+                                                        >
+                                                            {fishModelsList.map((m) => (
+                                                                <option key={m.id} value={m.id}>
+                                                                    {m.label}
+                                                                </option>
+                                                            ))}
+                                                        </select>
+                                                    </label>
+                                                )}
+                                            </div>
+                                        </motion.div>
                                     )}
-                                </div>
+                                </AnimatePresence>
                             </header>
 
-                            {/* Conversation Stream */}
+                            {/* Generous Animated Conversation Stream */}
                             <div
                                 ref={conversationRef}
                                 aria-live="polite"
                                 data-lenis-prevent
-                                className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-cream/25 p-3.5"
+                                className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4"
                             >
                                 {messages.map((message) => {
                                     const isUser = message.role === "user";
                                     return (
-                                        <div
+                                        <motion.div
                                             key={message.id}
+                                            initial={
+                                                shouldReduceMotion
+                                                    ? false
+                                                    : { opacity: 0, y: 10, scale: 0.98 }
+                                            }
+                                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                                            transition={{
+                                                duration: 0.28,
+                                                ease: [0.22, 1, 0.36, 1],
+                                            }}
                                             className={`flex flex-col ${
                                                 isUser ? "items-end" : "items-start"
                                             }`}
                                         >
                                             <div
-                                                className={`max-w-[88%] wrap-break-word rounded-2xl px-3.5 py-2.5 text-sm leading-5 shadow-xs ${
+                                                className={`max-w-[90%] wrap-break-word rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-xs ${
                                                     isUser
-                                                        ? "rounded-br-sm bg-olive text-slate-900 font-medium"
-                                                        : "rounded-bl-sm border border-slate-200 bg-white text-slate-800"
+                                                        ? "rounded-br-xs bg-ink text-plaster font-medium"
+                                                        : "rounded-bl-xs border border-ink/10 bg-white/95 text-ink"
                                                 }`}
                                             >
+                                                {!isUser && (
+                                                    <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.18em] text-ink/45">
+                                                        JARVIS
+                                                    </p>
+                                                )}
                                                 <ExpandableMessageText
                                                     text={message.text}
                                                     allowAskMore={
@@ -329,11 +387,15 @@ export default function AssistantChatWidget() {
                                                 />
 
                                                 {message.attachments?.length > 0 && (
-                                                    <div className="mt-1.5 flex flex-wrap gap-1">
+                                                    <div className="mt-2 flex flex-wrap gap-1">
                                                         {message.attachments.map((att, idx) => (
                                                             <span
                                                                 key={idx}
-                                                                className="rounded-md bg-black/10 px-2 py-0.5 text-[11px]"
+                                                                className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+                                                                    isUser
+                                                                        ? "bg-white/15 text-plaster"
+                                                                        : "bg-cream text-ink"
+                                                                }`}
                                                             >
                                                                 {att.name}
                                                             </span>
@@ -342,20 +404,20 @@ export default function AssistantChatWidget() {
                                                 )}
 
                                                 {message.toolCalls?.length > 0 && (
-                                                    <details className="mt-2 rounded-xl bg-slate-50 p-2 text-[11px] text-slate-600">
-                                                        <summary className="cursor-pointer font-semibold text-slate-700">
-                                                            {message.toolCalls.length} herramienta(s) ejecutada(s)
+                                                    <details className="mt-2 rounded-xl border border-ink/8 bg-plaster/60 p-2 text-[11px] text-ink/75">
+                                                        <summary className="cursor-pointer font-semibold text-ink">
+                                                            {message.toolCalls.length} acción(es) ejecutada(s)
                                                         </summary>
                                                         <ul className="mt-1.5 space-y-1">
                                                             {message.toolCalls.map((tc, i) => (
-                                                                <li key={i} className="border-t border-slate-200 pt-1">
-                                                                    <span className="font-mono font-bold text-slate-800">
+                                                                <li key={i} className="border-t border-ink/8 pt-1">
+                                                                    <span className="font-mono font-bold text-ink">
                                                                         {tc.name}
                                                                     </span>{" "}
-                                                                    <span className="text-slate-400">
+                                                                    <span className="text-ink/45">
                                                                         ({tc.duration_ms}ms)
                                                                     </span>
-                                                                    <p className="mt-0.5 line-clamp-3 text-slate-600">
+                                                                    <p className="mt-0.5 line-clamp-3 text-ink/70">
                                                                         {tc.result}
                                                                     </p>
                                                                 </li>
@@ -369,7 +431,7 @@ export default function AssistantChatWidget() {
                                                         {message.farmActionResults.map((fa, i) => (
                                                             <span
                                                                 key={i}
-                                                                className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                                                                className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                                                                     fa.ok
                                                                         ? "bg-emerald-100 text-emerald-900"
                                                                         : "bg-red-100 text-red-900"
@@ -388,48 +450,83 @@ export default function AssistantChatWidget() {
                                                                 key={i}
                                                                 src={img.url}
                                                                 alt={img.prompt || "Imagen JARVIS"}
-                                                                className="max-h-48 w-full rounded-xl border border-slate-200 object-cover"
+                                                                className="max-h-48 w-full rounded-xl border border-ink/10 object-cover"
                                                             />
                                                         ))}
                                                     </div>
                                                 )}
                                             </div>
-                                        </div>
+                                        </motion.div>
                                     );
                                 })}
 
-                                {messages.length <= 1 && (
-                                    <div className="flex flex-wrap gap-1.5 pt-1">
-                                        {[
-                                            "JARVIS, preséntate",
-                                            "Analiza mis lotes activos y desviaciones",
-                                            "Revisa los indicadores recientes",
-                                            "Cambia tu color a cian",
-                                        ].map((suggestion) => (
-                                            <button
-                                                key={suggestion}
-                                                type="button"
-                                                onClick={() => sendMessage(suggestion)}
-                                                className="rounded-full border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:border-olive hover:bg-cream"
-                                            >
-                                                {suggestion}
-                                            </button>
-                                        ))}
-                                    </div>
+                                {/* Animated Live Thinking Bubble */}
+                                {isThinking && (
+                                    <motion.div
+                                        initial={{ opacity: 0, y: 6 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        className="flex items-start"
+                                    >
+                                        <div className="inline-flex items-center gap-2 rounded-2xl rounded-bl-xs border border-ink/10 bg-white/95 px-4 py-2.5 text-xs font-medium text-ink/70 shadow-xs">
+                                            <span className="flex gap-1">
+                                                <span className="size-1.5 rounded-full bg-olive animate-bounce [animation-delay:0ms]" />
+                                                <span className="size-1.5 rounded-full bg-olive animate-bounce [animation-delay:150ms]" />
+                                                <span className="size-1.5 rounded-full bg-olive animate-bounce [animation-delay:300ms]" />
+                                            </span>
+                                            <span>Analizando…</span>
+                                        </div>
+                                    </motion.div>
+                                )}
+
+                                {/* Organized Quick Text / Voice Commands */}
+                                {messages.length <= 1 && !isThinking && (
+                                    <motion.div
+                                        initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        transition={{ delay: 0.08, duration: 0.3 }}
+                                        className="space-y-2 pt-2"
+                                    >
+                                        <p className="px-1 text-[10px] font-bold uppercase tracking-[0.18em] text-ink/45">
+                                            Sugerencias rápidas
+                                        </p>
+                                        <div className="grid gap-1.5">
+                                            {QUICK_PROMPTS.map((item) => (
+                                                <button
+                                                    key={item.label}
+                                                    type="button"
+                                                    onClick={() => sendMessage(item.label)}
+                                                    className="group flex items-center justify-between gap-2 rounded-xl border border-ink/10 bg-white/85 px-3.5 py-2 text-left text-xs font-medium text-ink transition hover:border-ink hover:bg-white"
+                                                >
+                                                    <span className="truncate">{item.label}</span>
+                                                    <span className="flex shrink-0 items-center gap-1.5">
+                                                        <span className="rounded-full bg-cream px-2 py-0.5 text-[10px] font-semibold text-ink/65">
+                                                            {item.tag}
+                                                        </span>
+                                                        <span
+                                                            aria-hidden="true"
+                                                            className="text-ink/45 transition-transform group-hover:translate-x-0.5 group-hover:text-ink"
+                                                        >
+                                                            ↘
+                                                        </span>
+                                                    </span>
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </motion.div>
                                 )}
                             </div>
 
-                            {/* Input Form */}
+                            {/* Clean Editorial Input Form */}
                             <form
                                 onSubmit={handleSubmit}
-                                className="border-t border-slate-200 bg-white p-3"
+                                className="border-t border-ink/10 bg-white/90 p-3 backdrop-blur-md"
                             >
                                 {attachments.length > 0 && (
                                     <div className="mb-2 flex flex-wrap gap-1.5">
                                         {attachments.map((att, idx) => (
                                             <span
                                                 key={idx}
-                                                className="inline-flex items-center gap-1 rounded-full bg-cream px-2.5 py-0.5 text-[11px] font-semibold text-slate-800"
+                                                className="inline-flex items-center gap-1 rounded-full bg-cream px-2.5 py-0.5 text-[11px] font-semibold text-ink"
                                             >
                                                 {att.name}
                                                 <button
@@ -439,7 +536,7 @@ export default function AssistantChatWidget() {
                                                             prev.filter((_, i) => i !== idx),
                                                         )
                                                     }
-                                                    className="text-slate-500 hover:text-red-600"
+                                                    className="text-ink/50 hover:text-red-600"
                                                 >
                                                     ×
                                                 </button>
@@ -462,7 +559,7 @@ export default function AssistantChatWidget() {
                                         onClick={() => fileInputRef.current?.click()}
                                         title="Adjuntar archivo o imagen"
                                         aria-label="Adjuntar archivo"
-                                        className="grid size-10 shrink-0 place-items-center rounded-xl border border-slate-200 text-slate-600 transition hover:bg-slate-50"
+                                        className="grid size-10 shrink-0 place-items-center rounded-full border border-ink/15 bg-white text-ink/70 transition hover:border-ink hover:text-ink"
                                     >
                                         <svg viewBox="0 0 24 24" fill="none" className="size-4">
                                             <path
@@ -486,8 +583,8 @@ export default function AssistantChatWidget() {
                                         }}
                                         rows={1}
                                         maxLength={2000}
-                                        placeholder="Ordene a JARVIS lo que necesite…"
-                                        className="max-h-24 min-h-10 min-w-0 flex-1 resize-y rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-olive focus:ring-2 focus:ring-olive/20"
+                                        placeholder="Escribe o dicta a JARVIS…"
+                                        className="max-h-24 min-h-10 min-w-0 flex-1 resize-y rounded-2xl border border-ink/15 bg-white px-3.5 py-2 text-sm text-ink outline-none transition placeholder:text-ink/40 focus:border-ink focus:ring-2 focus:ring-ink/10"
                                     />
                                     <button
                                         type="button"
@@ -497,10 +594,10 @@ export default function AssistantChatWidget() {
                                         aria-label={
                                             isListening ? "Detener micrófono" : "Hablar con JARVIS"
                                         }
-                                        className={`grid size-10 shrink-0 place-items-center rounded-xl border transition ${
+                                        className={`grid size-10 shrink-0 place-items-center rounded-full border transition ${
                                             isListening
-                                                ? "border-red-300 bg-red-50 text-red-600 animate-pulse"
-                                                : "border-slate-200 text-slate-600 hover:bg-slate-50"
+                                                ? "border-red-400 bg-red-50 text-red-600 animate-pulse"
+                                                : "border-ink/15 bg-white text-ink/75 hover:border-ink hover:text-ink"
                                         }`}
                                     >
                                         <svg viewBox="0 0 24 24" fill="none" className="size-4">
@@ -525,11 +622,10 @@ export default function AssistantChatWidget() {
                                         type="submit"
                                         disabled={
                                             (!draft.trim() && attachments.length === 0) ||
-                                            jarvisState === "thinking"
+                                            isThinking
                                         }
                                         aria-label="Enviar orden a JARVIS"
-                                        style={{ backgroundColor: palette.primary }}
-                                        className="grid size-10 shrink-0 place-items-center rounded-xl text-slate-950 font-bold transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45"
+                                        className="grid size-10 shrink-0 place-items-center rounded-full bg-ink text-plaster transition hover:bg-olive hover:text-ink disabled:cursor-not-allowed disabled:opacity-35"
                                     >
                                         <svg viewBox="0 0 24 24" fill="none" className="size-4">
                                             <path
@@ -543,7 +639,7 @@ export default function AssistantChatWidget() {
                                 </div>
 
                                 {notice && (
-                                    <p role="status" className="mt-1.5 px-1 text-[11px] text-slate-500">
+                                    <p role="status" className="mt-1.5 px-1 text-[11px] text-ink/55">
                                         {notice}
                                     </p>
                                 )}
@@ -552,24 +648,19 @@ export default function AssistantChatWidget() {
                     )}
                 </AnimatePresence>
 
-                {/* Animated Chicken Floating Launcher */}
-                <div className="flex items-center gap-2">
+                {/* Floating Chick Launcher */}
+                <div className="flex items-center gap-2.5">
                     {!widgetOpen && (jarvisState !== "idle" || liveMode) && (
                         <motion.span
                             initial={{ opacity: 0, x: 8 }}
                             animate={{ opacity: 1, x: 0 }}
-                            style={{
-                                borderColor: palette.primary,
-                                backgroundColor: palette.bg,
-                                color: palette.badgeText,
-                            }}
-                            className="rounded-full border px-3 py-1 text-xs font-bold shadow-lg"
+                            className="rounded-full border border-ink/15 bg-white/90 px-3.5 py-1 text-xs font-semibold text-ink shadow-md backdrop-blur-md"
                         >
-                            {jarvisState === "speaking"
+                            {isSpeaking
                                 ? "JARVIS hablando…"
-                                : jarvisState === "listening"
+                                : isListening
                                   ? "Escuchando…"
-                                  : jarvisState === "thinking"
+                                  : isThinking
                                     ? "Procesando…"
                                     : "Modo Vivo"}
                         </motion.span>
@@ -578,7 +669,7 @@ export default function AssistantChatWidget() {
                         state={jarvisState}
                         audioLevel={audioLevel}
                         theme={theme}
-                        size="sm"
+                        size="md"
                         surface="light"
                         onClick={() => setWidgetOpen((prev) => !prev)}
                         aria-label={widgetOpen ? "Cerrar Pollo JARVIS" : "Abrir Pollo JARVIS"}
