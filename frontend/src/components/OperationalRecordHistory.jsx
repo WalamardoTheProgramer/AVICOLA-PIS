@@ -132,20 +132,20 @@ export default function OperationalRecordHistory({
                                     type="button"
                                     className={secondaryButtonClassName}
                                     onClick={() => onEdit(record)}
-                                    aria-label={`Corregir registro del ${formatDate(record.fecha)}`}
+                                    aria-label={`Editar registro del ${formatDate(record.fecha)}`}
                                 >
-                                    Corregir
+                                    Editar
                                 </button>
                                 <button
                                     type="button"
                                     className="inline-flex min-h-11 items-center justify-center rounded-xl border border-red-200 bg-white px-4 py-2.5 text-sm font-semibold text-red-800 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
                                     onClick={() => onCancel(record)}
                                     disabled={cancelingRecordId === getRecordId(record)}
-                                    aria-label={`Anular registro del ${formatDate(record.fecha)}`}
+                                    aria-label={`Borrar registro del ${formatDate(record.fecha)}`}
                                 >
                                     {cancelingRecordId === getRecordId(record)
-                                        ? "Anulando..."
-                                        : "Anular"}
+                                        ? "Borrando..."
+                                        : "Borrar"}
                                 </button>
                             </div>
                         </li>

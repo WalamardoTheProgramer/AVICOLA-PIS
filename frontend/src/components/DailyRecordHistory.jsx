@@ -5,7 +5,7 @@ import {
     SkeletonStatus,
 } from "./LoadingSkeleton.jsx";
 import { cardClassName, secondaryButtonClassName } from "./PageLayout.jsx";
-import { Badge, EmptyState } from "./UIPrimitives.jsx";
+import { Alert, Badge, EmptyState } from "./UIPrimitives.jsx";
 
 export default function DailyRecordHistory({
     lotId,
@@ -30,16 +30,16 @@ export default function DailyRecordHistory({
                         className="text-lg font-bold text-slate-900"
                     >
                         {lotId
-                            ? `Registros recientes del lote ${lotId}`
-                            : "Registros recientes"}
+                            ? `Registros del lote ${lotId}`
+                            : "Todos los registros"}
                     </h2>
                     <p className="mt-1 text-sm text-slate-600">
-                        Últimos 30 registros diarios.
+                        Listado completo de registros diarios activos del lote.
                     </p>
                 </div>
                 {actionError && (
                     <Alert tone="error" className="mt-4">
-                        No se pudo anular el registro: {actionError}
+                        No se pudo borrar el registro: {actionError}
                     </Alert>
                 )}
                 <span className="rounded-full bg-cream px-3 py-1 text-xs font-bold text-slate-700">
@@ -119,9 +119,9 @@ export default function DailyRecordHistory({
                                     type="button"
                                     className={secondaryButtonClassName}
                                     onClick={() => onEdit(record)}
-                                    aria-label={`Corregir registro del ${formatDate(record.fecha)}`}
+                                    aria-label={`Editar registro del ${formatDate(record.fecha)}`}
                                 >
-                                    Corregir
+                                    Editar
                                 </button>
                                 <button
                                     type="button"
@@ -131,12 +131,12 @@ export default function DailyRecordHistory({
                                         cancelingRecordId ===
                                         String(record.registro_id)
                                     }
-                                    aria-label={`Anular registro del ${formatDate(record.fecha)}`}
+                                    aria-label={`Borrar registro del ${formatDate(record.fecha)}`}
                                 >
                                     {cancelingRecordId ===
                                     String(record.registro_id)
-                                        ? "Anulando..."
-                                        : "Anular"}
+                                        ? "Borrando..."
+                                        : "Borrar"}
                                 </button>
                             </div>
                         </li>

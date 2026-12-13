@@ -125,8 +125,7 @@ final class DailyRecordController
                     signos_observados, nota_galponero
              FROM registros_diarios
              WHERE finca_id = :finca_id AND lote_id = :lote_id AND anulado = FALSE
-             ORDER BY fecha DESC
-             LIMIT 30',
+             ORDER BY fecha DESC, registro_id DESC',
             ['finca_id' => $fincaId, 'lote_id' => $loteId],
         );
         $records = array_map(

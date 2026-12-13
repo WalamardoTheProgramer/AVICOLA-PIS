@@ -5,11 +5,14 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { api } from "../api.js";
 import { useSession } from "../context/SessionContext.jsx";
 
+const recordPaths = ["/registro-diario", "/pesajes", "/eventos-sanitarios"];
+
 const primaryLinks = [
     { to: "/dashboard", label: "Resumen", end: true },
     { to: "/lotes", label: "Lotes" },
     { to: "/registro-diario", label: "Registro" },
     { to: "/indicadores", label: "Indicadores" },
+    { to: "/administracion", label: "Administración", adminOnly: true },
     { to: "/asistente", label: "JARVIS IA" },
 ];
 
@@ -99,38 +102,56 @@ export default function AppNavigation() {
                             aria-label="Accesos principales"
                             className="hidden items-center gap-1 lg:flex"
                         >
-                            {primaryLinks.map(({ to, label, end }) => (
-                                <NavLink
-                                    key={to}
-                                    to={to}
-                                    end={end}
-                                    className={({ isActive }) =>
-                                        `group relative inline-flex items-center rounded-full px-3.5 py-1.5 text-sm transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/40 ${
-                                            isActive
-                                                ? "bg-ink text-plaster font-semibold"
-                                                : "border border-transparent text-ink/75 hover:border-ink/20 hover:bg-white/60 hover:text-ink"
-                                        }`
-                                    }
-                                >
-                                    {({ isActive }) =>
-                                        isActive ? (
-                                            <span>{label}</span>
-                                        ) : (
-                                            <span className="pill-roll-track">
-                                                <span className="pill-roll-primary font-medium">
-                                                    {label}
+                            {primaryLinks
+                                .filter(
+                                    ({ adminOnly }) =>
+                                        !adminOnly ||
+                                        user?.rol === "ADMINISTRADOR",
+                                )
+                                .map(({ to, label, end }) => (
+                                    <NavLink
+                                        key={to}
+                                        to={to}
+                                        end={end}
+                                        className={({ isActive }) => {
+                                            const active =
+                                                to === "/registro-diario"
+                                                    ? recordPaths.includes(
+                                                          location.pathname,
+                                                      )
+                                                    : isActive;
+                                            return `group relative inline-flex items-center rounded-full px-3.5 py-1.5 text-sm transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/40 ${
+                                                active
+                                                    ? "bg-ink text-plaster font-semibold"
+                                                    : "border border-transparent text-ink/75 hover:border-ink/20 hover:bg-white/60 hover:text-ink"
+                                            }`;
+                                        }}
+                                    >
+                                        {({ isActive }) => {
+                                            const active =
+                                                to === "/registro-diario"
+                                                    ? recordPaths.includes(
+                                                          location.pathname,
+                                                      )
+                                                    : isActive;
+                                            return active ? (
+                                                <span>{label}</span>
+                                            ) : (
+                                                <span className="pill-roll-track">
+                                                    <span className="pill-roll-primary font-medium">
+                                                        {label}
+                                                    </span>
+                                                    <span
+                                                        aria-hidden="true"
+                                                        className="pill-roll-clone font-editorial text-base leading-none"
+                                                    >
+                                                        {label}
+                                                    </span>
                                                 </span>
-                                                <span
-                                                    aria-hidden="true"
-                                                    className="pill-roll-clone font-editorial text-base leading-none"
-                                                >
-                                                    {label}
-                                                </span>
-                                            </span>
-                                        )
-                                    }
-                                </NavLink>
-                            ))}
+                                            );
+                                        }}
+                                    </NavLink>
+                                ))}
                         </nav>
 
                         {/* Right Controls: User Chip + Circular Unseen Two-Dot Menu Toggle */}

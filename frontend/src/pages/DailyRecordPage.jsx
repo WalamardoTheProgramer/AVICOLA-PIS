@@ -5,6 +5,7 @@ import DailyRecordFormDialog from "../components/DailyRecordFormDialog.jsx";
 import DailyRecordNotices from "../components/DailyRecordNotices.jsx";
 import DailyRecordWorkspace from "../components/DailyRecordWorkspace.jsx";
 import RecordMascotNote from "../components/RecordMascotNote.jsx";
+import RecordSectionTabs from "../components/RecordSectionTabs.jsx";
 import PageLayout from "../components/PageLayout.jsx";
 import { useSession } from "../context/SessionContext.jsx";
 import { api } from "../api.js";
@@ -417,9 +418,10 @@ export default function DailyRecordPage() {
                 compactTop
                 eyebrow="Registro de producción"
                 title="Registro diario"
-                description="Consulta los registros recientes de cada lote y captura una nueva actividad cuando lo necesites."
+                description="Consulta los registros de cada lote y captura una nueva actividad cuando lo necesites."
                 aside={<RecordMascotNote />}
             >
+                <RecordSectionTabs />
                 <DailyRecordNotices
                     lotsError={lotsError}
                     refreshLots={refreshLots}
