@@ -54,6 +54,8 @@ export default function AssistantPage() {
         setFishModelId,
         voicesList,
         fishModelsList,
+        normalMode,
+        toggleNormalMode,
         testVoice,
         liveMode,
         toggleLiveMode,
@@ -290,7 +292,9 @@ export default function AssistantPage() {
                                                 style={{ backgroundColor: palette.primary }}
                                                 className="size-1.5 rounded-full"
                                             />
-                                            Núcleo Neural Pollo-JARVIS
+                                            {normalMode
+                                                ? "Modo JARVIS Normal · Internet"
+                                                : "Núcleo Neural Pollo-JARVIS"}
                                         </span>
                                         <span
                                             className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
@@ -305,7 +309,14 @@ export default function AssistantPage() {
                                         </span>
                                     </div>
                                     <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-                                        {farmContext?.finca?.nombre ? (
+                                        {normalMode ? (
+                                            <>
+                                                Asistente{" "}
+                                                <span className="font-editorial font-normal">
+                                                    universal e internet
+                                                </span>
+                                            </>
+                                        ) : farmContext?.finca?.nombre ? (
                                             <>
                                                 Finca{" "}
                                                 <span className="font-editorial font-normal">
@@ -420,6 +431,32 @@ export default function AssistantPage() {
                                         className="overflow-hidden"
                                     >
                                         <div className="space-y-3 rounded-2xl border border-ink/12 bg-white/80 p-4 backdrop-blur-md">
+                                            {/* Modo JARVIS normal Toggle */}
+                                            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink/10 bg-plaster/80 px-3.5 py-2.5">
+                                                <div>
+                                                    <p className="text-xs font-bold text-ink">
+                                                        Modo JARVIS normal
+                                                    </p>
+                                                    <p className="text-[11px] text-ink/65">
+                                                        Cambia el aspecto de JARVIS y responde cualquier tema buscando en internet.
+                                                    </p>
+                                                </div>
+                                                <button
+                                                    type="button"
+                                                    aria-pressed={normalMode}
+                                                    onClick={toggleNormalMode}
+                                                    className={`rounded-full px-4 py-1.5 text-xs font-bold transition ${
+                                                        normalMode
+                                                            ? "bg-olive text-white shadow-xs"
+                                                            : "border border-ink/20 bg-white text-ink hover:border-ink"
+                                                    }`}
+                                                >
+                                                    {normalMode
+                                                        ? "Modo JARVIS normal: ON"
+                                                        : "Modo JARVIS normal"}
+                                                </button>
+                                            </div>
+
                                             {/* Aura Picker */}
                                             <div className="flex flex-wrap items-center gap-2">
                                                 <span className="text-xs font-bold uppercase tracking-wider text-ink/60">
@@ -698,12 +735,20 @@ export default function AssistantPage() {
                         </div>
 
                         <div className="my-3 flex flex-wrap gap-2">
-                            {[
-                                "JARVIS, preséntate",
-                                "Genera un diagnóstico completo de mis lotes activos y guárdalo en recomendaciones IA",
-                                "Revisa las desviaciones y dime qué planes de acción urgentes sugieres",
-                                "Busca en la web las últimas recomendaciones de manejo para pollos de engorde",
-                            ].map((prompt) => (
+                            {(normalMode
+                                ? [
+                                      "¿Qué noticias importantes hay hoy en tecnología?",
+                                      "¿Cómo está el clima hoy?",
+                                      "Explícame qué son los agujeros negros",
+                                      "Busca en internet los últimos avances en IA",
+                                  ]
+                                : [
+                                      "JARVIS, preséntate",
+                                      "Genera un diagnóstico completo de mis lotes activos y guárdalo en recomendaciones IA",
+                                      "Revisa las desviaciones y dime qué planes de acción urgentes sugieres",
+                                      "Busca en la web las últimas recomendaciones de manejo para pollos de engorde",
+                                  ]
+                            ).map((prompt) => (
                                 <button
                                     key={prompt}
                                     type="button"

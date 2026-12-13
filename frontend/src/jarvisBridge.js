@@ -44,7 +44,16 @@ export const jarvisBridge = {
                 farm_context: farmContext,
             }),
         }),
-    chat: ({ message, history, farmContext, attachments, tts, voice, fishModelId }) =>
+    chat: ({
+        message,
+        history,
+        farmContext,
+        attachments,
+        tts,
+        voice,
+        fishModelId,
+        jarvisMode = "avicola",
+    }) =>
         bridgeRequest("/api/chat", {
             method: "POST",
             timeoutMs: 120000,
@@ -56,6 +65,7 @@ export const jarvisBridge = {
                 tts,
                 voice,
                 fish_model_id: fishModelId,
+                jarvis_mode: jarvisMode,
             }),
         }),
     tts: (text, voice, fishModelId) =>

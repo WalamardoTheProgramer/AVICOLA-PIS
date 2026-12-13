@@ -379,6 +379,9 @@ def save_voice_config(voice: str | None = None, fish_model_id: str | None = None
     return cfg
 
 NATIVE_TOOL_DECLARATIONS = load_native_tool_declarations()
+NORMAL_TOOL_DECLARATIONS = NATIVE_TOOL_DECLARATIONS + [
+    d for d in AVICOLA_TOOL_DECLARATIONS if d["name"] in ("jarvis_set_theme", "jarvis_set_voice")
+]
 ALL_TOOL_DECLARATIONS = NATIVE_TOOL_DECLARATIONS + AVICOLA_TOOL_DECLARATIONS
 ALLOWED_WEB_TOOL_NAMES: frozenset[str] = frozenset(d["name"] for d in ALL_TOOL_DECLARATIONS)
 
@@ -957,10 +960,34 @@ def _wants_detailed_response(message: str) -> bool:
     return any(k in low for k in keywords)
 
 
-def _build_system_instruction(farm_context: dict | None, detailed: bool = False) -> str:
+def _build_system_instruction(
+    farm_context: dict | None,
+    detailed: bool = False,
+    jarvis_mode: str = "avicola",
+) -> str:
     now = datetime.now(get_timezone())
     time_str = now.strftime("%A, %d %B %Y — %I:%M:%S %p")
     mem_str = format_memory_for_prompt(load_memory())
+
+    verbosity_rule = (
+        "- [MODO EXPANDIDO]: El usuario pidió más información o análisis detallado. Explica de forma completa, ordenada y sustanciosa.\n"
+        if detailed
+        else "- [MODO DIRECTO Y LIGERO — OBLIGATORIO]: Responde SIEMPRE de forma directa, breve y natural (máximo 1 a 3 frases cortas con el dato exacto). Si solo te saludan, responde de forma breve y cercana. Evita discursos largos salvo que pidan ampliar.\n"
+    )
+
+    if jarvis_mode == "normal":
+        return (
+            f"[FECHA Y HORA ACTUAL]\n{time_str}\n\n"
+            f"{mem_str}\n"
+            "IDENTIDAD JARVIS — MODO NORMAL (ASISTENTE UNIVERSAL):\n"
+            "- Eres JARVIS en modo normal: amable, claro, ingenioso, natural y versátil en CUALQUIER tema (ciencia, tecnología, historia, cultura general, programación, deportes, cocina, noticias, curiosidades, clima, etc.).\n"
+            "- No te limites ni redirijas la conversación a temas avícolas; responde con naturalidad sobre cualquier cosa que pregunte el usuario.\n"
+            f"- La fecha real de HOY es {time_str}. NUNCA digas que tu conocimiento termina en 2024 o 2025.\n"
+            "- BÚSQUEDA EN INTERNET (`web_search` / `weather_report`): Cuando pregunten sobre actualidad, noticias, precios, clima, eventos recientes, datos puntuales o cualquier tema que convenga verificar en internet, usa `web_search` (o `weather_report`) primero y sintetiza los resultados reales de forma natural.\n"
+            "- Si el usuario pide cambiar tu color visual o tu voz, usa `jarvis_set_theme` o `jarvis_set_voice`.\n"
+            f"{verbosity_rule}"
+            "- Responde siempre en español.\n"
+        )
 
     farm_block = ""
     if farm_context:
@@ -976,12 +1003,6 @@ def _build_system_instruction(farm_context: dict | None, detailed: bool = False)
             "usa los datos reales del contexto de finca a continuación y entrega cifras exactas.\n"
             f"\n[CONTEXTO EN VIVO DE LA FINCA AVÍCOLA]\n{json.dumps(farm_context, ensure_ascii=False)}\n"
         )
-
-    verbosity_rule = (
-        "- [MODO EXPANDIDO]: El usuario pidió más información o análisis detallado. Explica de forma completa, ordenada y sustanciosa.\n"
-        if detailed
-        else "- [MODO DIRECTO Y LIGERO — OBLIGATORIO]: Responde SIEMPRE de forma directa, breve y ligera (máximo 1 a 3 frases cortas con el dato exacto o confirmación). Si solo te saludan, responde en 1 frase corta (ej: 'A su servicio, señor.'). Prohibido dar discursos largos o listas extensas salvo que pidan ampliar.\n"
-    )
 
     return (
         f"[FECHA Y HORA ACTUAL]\n{time_str}\n\n"
@@ -1009,15 +1030,19 @@ def _sanitize_schema_for_gemini(schema: dict) -> dict:
     return clean
 
 
-def _build_gemini_tools():
-    global _CACHED_GEMINI_TOOLS
-    if _CACHED_GEMINI_TOOLS is not None:
-        return _CACHED_GEMINI_TOOLS
+_CACHED_GEMINI_TOOLS_BY_MODE: dict[str, list] = {}
+
+
+def _build_gemini_tools(jarvis_mode: str = "avicola"):
+    mode_key = "normal" if jarvis_mode == "normal" else "avicola"
+    if mode_key in _CACHED_GEMINI_TOOLS_BY_MODE:
+        return _CACHED_GEMINI_TOOLS_BY_MODE[mode_key]
 
     from google.genai import types
 
+    source_decls = NORMAL_TOOL_DECLARATIONS if mode_key == "normal" else ALL_TOOL_DECLARATIONS
     decls = []
-    for td in ALL_TOOL_DECLARATIONS:
+    for td in source_decls:
         params = _sanitize_schema_for_gemini(td.get("parameters", {"type": "OBJECT", "properties": {}}))
         try:
             decls.append(
@@ -1029,8 +1054,8 @@ def _build_gemini_tools():
             )
         except Exception as exc:
             print(f"[WebBridge] Skipping tool schema {td.get('name')}: {exc}")
-    _CACHED_GEMINI_TOOLS = [types.Tool(function_declarations=decls)]
-    return _CACHED_GEMINI_TOOLS
+    _CACHED_GEMINI_TOOLS_BY_MODE[mode_key] = [types.Tool(function_declarations=decls)]
+    return _CACHED_GEMINI_TOOLS_BY_MODE[mode_key]
 
 
 def _run_gemini_chat(
@@ -1039,6 +1064,7 @@ def _run_gemini_chat(
     farm_context: dict | None,
     attachments: list[dict],
     preferred_model: str | None = None,
+    jarvis_mode: str = "avicola",
 ) -> tuple[str, list[dict], list[dict], list[dict], str]:
     from google.genai import types
 
@@ -1049,8 +1075,12 @@ def _run_gemini_chat(
 
     client = _get_cached_genai_client(api_key)
     detailed = _wants_detailed_response(message)
-    sys_instruction = _build_system_instruction(farm_context, detailed=detailed)
-    tools = _build_gemini_tools()
+    sys_instruction = _build_system_instruction(
+        None if jarvis_mode == "normal" else farm_context,
+        detailed=detailed,
+        jarvis_mode=jarvis_mode,
+    )
+    tools = _build_gemini_tools(jarvis_mode)
 
     contents: list[types.Content] = []
     for item in (history or [])[-16:]:
@@ -1120,8 +1150,8 @@ def _run_gemini_chat(
     else:
         raise last_exc
 
-    # Multi-step tool execution loop (up to 10 chained tool rounds)
-    for _ in range(10):
+    # Multi-step tool execution loop (up to 4 chained tool rounds so replies stay fast)
+    for _ in range(4):
         func_calls = getattr(response, "function_calls", None) or []
         if not func_calls:
             break
@@ -1164,6 +1194,32 @@ def _run_gemini_chat(
 
     reply_text = (getattr(response, "text", None) or "").strip()
     if not reply_text and tool_trace:
+        # Force final synthesis without tools if the model left another tool call pending
+        synthesis_config = types.GenerateContentConfig(
+            system_instruction=sys_instruction,
+            temperature=0.25,
+            max_output_tokens=2048 if detailed else 480,
+        )
+        try:
+            synth_resp = client.models.generate_content(
+                model=model_used,
+                contents=contents
+                + [
+                    types.Content(
+                        role="user",
+                        parts=[
+                            types.Part(
+                                text="Con la información ya obtenida, responde de forma directa, natural y útil al usuario."
+                            )
+                        ],
+                    )
+                ],
+                config=synthesis_config,
+            )
+            reply_text = (getattr(synth_resp, "text", None) or "").strip()
+        except Exception as synth_exc:
+            print(f"[WebBridge] Synthesis fallback error: {synth_exc}", flush=True)
+    if not reply_text and tool_trace:
         reply_text = "Listo, señor. He ejecutado las acciones solicitadas."
     return reply_text, tool_trace, farm_actions, ui_effects, model_used
 
@@ -1182,15 +1238,16 @@ def _openai_schema_type(schema: dict) -> dict:
     return out
 
 
-_CACHED_OPENAI_TOOLS = None
+_CACHED_OPENAI_TOOLS_BY_MODE: dict[str, list[dict]] = {}
 
 
-def _build_openai_tools() -> list[dict]:
-    global _CACHED_OPENAI_TOOLS
-    if _CACHED_OPENAI_TOOLS is not None:
-        return _CACHED_OPENAI_TOOLS
+def _build_openai_tools(jarvis_mode: str = "avicola") -> list[dict]:
+    mode_key = "normal" if jarvis_mode == "normal" else "avicola"
+    if mode_key in _CACHED_OPENAI_TOOLS_BY_MODE:
+        return _CACHED_OPENAI_TOOLS_BY_MODE[mode_key]
+    source_decls = NORMAL_TOOL_DECLARATIONS if mode_key == "normal" else ALL_TOOL_DECLARATIONS
     tools = []
-    for td in ALL_TOOL_DECLARATIONS:
+    for td in source_decls:
         params = _openai_schema_type(td.get("parameters", {"type": "OBJECT", "properties": {}}))
         tools.append({
             "type": "function",
@@ -1200,8 +1257,8 @@ def _build_openai_tools() -> list[dict]:
                 "parameters": params,
             },
         })
-    _CACHED_OPENAI_TOOLS = tools
-    return _CACHED_OPENAI_TOOLS
+    _CACHED_OPENAI_TOOLS_BY_MODE[mode_key] = tools
+    return _CACHED_OPENAI_TOOLS_BY_MODE[mode_key]
 
 
 def _run_openrouter_chat(
@@ -1209,6 +1266,7 @@ def _run_openrouter_chat(
     history: list[dict],
     farm_context: dict | None,
     preferred_model: str | None = None,
+    jarvis_mode: str = "avicola",
 ) -> tuple[str, list[dict], list[dict], list[dict], str]:
     import requests as req_lib
 
@@ -1218,7 +1276,11 @@ def _run_openrouter_chat(
         raise RuntimeError("No hay openrouter_api_key configurada.")
 
     detailed = _wants_detailed_response(message)
-    sys_instruction = _build_system_instruction(farm_context, detailed=detailed)
+    sys_instruction = _build_system_instruction(
+        None if jarvis_mode == "normal" else farm_context,
+        detailed=detailed,
+        jarvis_mode=jarvis_mode,
+    )
     msgs: list[dict] = [{"role": "system", "content": sys_instruction}]
     for item in (history or [])[-14:]:
         role = "assistant" if item.get("role") == "assistant" else "user"
@@ -1231,7 +1293,7 @@ def _run_openrouter_chat(
     if "gemini-2." in model_name:
         model_name = "google/gemini-3.8-flash"
 
-    tools = _build_openai_tools()
+    tools = _build_openai_tools(jarvis_mode)
     tool_trace: list[dict] = []
     farm_actions: list[dict] = []
     ui_effects: list[dict] = []
@@ -1297,14 +1359,23 @@ def _run_openrouter_chat(
     return "Acciones ejecutadas, señor.", tool_trace, farm_actions, ui_effects, f"openrouter/{model_name}"
 
 
-def _run_openrouter_fallback(message: str, history: list[dict], farm_context: dict | None) -> tuple[str, str]:
+def _run_openrouter_fallback(
+    message: str,
+    history: list[dict],
+    farm_context: dict | None,
+    jarvis_mode: str = "avicola",
+) -> tuple[str, str]:
     import urllib.request
 
     cfg = load_config()
     or_key = str(cfg.get("openrouter_api_key", "")).strip()
     ds_key = str(cfg.get("deepseek_api_key", "")).strip()
     detailed = _wants_detailed_response(message)
-    sys_instruction = _build_system_instruction(farm_context, detailed=detailed)
+    sys_instruction = _build_system_instruction(
+        None if jarvis_mode == "normal" else farm_context,
+        detailed=detailed,
+        jarvis_mode=jarvis_mode,
+    )
 
     msgs = [{"role": "system", "content": sys_instruction}]
     for item in (history or [])[-12:]:
@@ -1590,6 +1661,7 @@ def chat_endpoint():
     want_tts = bool(body.get("tts", False))
     voice = body.get("voice")
     fish_model_id = body.get("fish_model_id")
+    jarvis_mode = "normal" if str(body.get("jarvis_mode") or "avicola").strip().lower() == "normal" else "avicola"
 
     if not message and not attachments:
         return jsonify({"error": "El mensaje está vacío."}), 400
@@ -1604,7 +1676,7 @@ def chat_endpoint():
     ui_effects: list[dict] = []
     model_used = gemini_model
 
-    if not attachments and _is_presentation_command(message):
+    if jarvis_mode != "normal" and not attachments and _is_presentation_command(message):
         reply = _build_fair_presentation(farm_context)
         model_used = "jarvis-presentacion"
     elif provider == "openrouter" and not attachments:
@@ -1614,6 +1686,7 @@ def chat_endpoint():
                 history=history,
                 farm_context=farm_context,
                 preferred_model=openrouter_model,
+                jarvis_mode=jarvis_mode,
             )
         except Exception as or_err:
             print(f"[WebBridge] OpenRouter failed ({or_err}), switching to Gemini Direct...", flush=True)
@@ -1624,10 +1697,11 @@ def chat_endpoint():
                     farm_context=farm_context,
                     attachments=attachments,
                     preferred_model=gemini_model,
+                    jarvis_mode=jarvis_mode,
                 )
             except Exception as gem_err:
                 try:
-                    reply, model_used = _run_openrouter_fallback(message, history, farm_context)
+                    reply, model_used = _run_openrouter_fallback(message, history, farm_context, jarvis_mode=jarvis_mode)
                 except Exception as fb_err:
                     return jsonify({"error": f"OpenRouter: {or_err} | Gemini: {gem_err} | Fallback: {fb_err}"}), 500
     else:
@@ -1638,6 +1712,7 @@ def chat_endpoint():
                 farm_context=farm_context,
                 attachments=attachments,
                 preferred_model=gemini_model,
+                jarvis_mode=jarvis_mode,
             )
         except Exception as gemini_err:
             print(f"[WebBridge] Gemini failed, trying OpenRouter/DeepSeek: {gemini_err}", flush=True)
@@ -1647,10 +1722,11 @@ def chat_endpoint():
                     history=history,
                     farm_context=farm_context,
                     preferred_model=openrouter_model,
+                    jarvis_mode=jarvis_mode,
                 )
             except Exception as or_err:
                 try:
-                    reply, model_used = _run_openrouter_fallback(message, history, farm_context)
+                    reply, model_used = _run_openrouter_fallback(message, history, farm_context, jarvis_mode=jarvis_mode)
                 except Exception as fb_err:
                     return jsonify({"error": f"Gemini: {gemini_err} | OpenRouter: {or_err} | Fallback: {fb_err}"}), 500
 

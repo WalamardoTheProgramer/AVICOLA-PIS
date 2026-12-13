@@ -83,27 +83,49 @@ def web_search(parameters: dict, player=None) -> str:
         except Exception:
             pass
 
-    # 3. Wikipedia Search API Fallback (Excelente para ciencia, historia y biografías)
-    if not results_text or len(results_text) < 2:
-        try:
-            import requests
-            from bs4 import BeautifulSoup
-            url = f"https://es.wikipedia.org/w/api.php?action=query&list=search&srsearch={urllib.parse.quote(query)}&format=json"
-            r = requests.get(url, headers={"User-Agent": "JarvisAssistant/1.0"}, verify=False, timeout=6)
-            data = r.json()
-            items = data.get("query", {}).get("search", [])
-            for it in items[:3]:
-                title = it.get("title", "")
-                snippet_html = it.get("snippet", "")
-                snippet = BeautifulSoup(snippet_html, "html.parser").get_text(separator=" ", strip=True)
-                clean_snip = _clean_snippet(snippet)
-                if clean_snip:
-                    results_text.append(f"• **Wikipedia ({title})**: {clean_snip}")
-        except Exception:
-            pass
+    # 3. Google News RSS (Excelente para noticias, eventos actuales, fechas y deportes)
+    try:
+        import requests
+        from bs4 import BeautifulSoup
+        rss_url = f"https://news.google.com/rss/search?q={urllib.parse.quote(query)}&hl=es-419&gl=US&ceid=US:es-419"
+        r = requests.get(rss_url, headers={"User-Agent": "JarvisAssistant/1.0"}, verify=False, timeout=6)
+        if r.status_code == 200 and "<item>" in r.text:
+            soup = BeautifulSoup(r.text, "html.parser")
+            for item in soup.find_all("item")[:4]:
+                t_el = item.find("title")
+                pub_el = item.find("pubdate")
+                title_txt = _clean_snippet(t_el.get_text(" ", strip=True)) if t_el else ""
+                pub_txt = _clean_snippet(pub_el.get_text(" ", strip=True))[:16] if pub_el else ""
+                if title_txt:
+                    suffix = f" ({pub_txt})" if pub_txt else ""
+                    results_text.append(f"• **Noticia web**: {title_txt}{suffix}")
+    except Exception:
+        pass
+
+    # 4. Wikipedia Search API Fallback (ES + EN para ciencia, historia, conceptos y biografías)
+    if len(results_text) < 3:
+        for lang in ("es", "en"):
+            try:
+                import requests
+                from bs4 import BeautifulSoup
+                url = f"https://{lang}.wikipedia.org/w/api.php?action=query&list=search&srsearch={urllib.parse.quote(query)}&format=json"
+                r = requests.get(url, headers={"User-Agent": "JarvisAssistant/1.0"}, verify=False, timeout=6)
+                data = r.json()
+                items = data.get("query", {}).get("search", [])
+                for it in items[:2]:
+                    title = it.get("title", "")
+                    snippet_html = it.get("snippet", "")
+                    snippet = BeautifulSoup(snippet_html, "html.parser").get_text(separator=" ", strip=True)
+                    clean_snip = _clean_snippet(snippet)
+                    if clean_snip:
+                        results_text.append(f"• **Wikipedia ({lang.upper()} - {title})**: {clean_snip}")
+                if len(results_text) >= 4:
+                    break
+            except Exception:
+                pass
 
     if results_text:
-        res_str = f"Resultados encontrados en internet para '{query}':\n" + "\n".join(results_text[:4])
+        res_str = f"Resultados encontrados en internet para '{query}':\n" + "\n".join(results_text[:6])
         if player:
             player.write_log(f"✅ Búsqueda completada ({len(results_text)} fuentes encontradas).")
         return res_str

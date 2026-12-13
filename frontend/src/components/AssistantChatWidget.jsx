@@ -19,11 +19,18 @@ function fileToBase64(file) {
     });
 }
 
-const QUICK_PROMPTS = [
+const QUICK_PROMPTS_AVICOLA = [
     { label: "JARVIS, preséntate", tag: "Feria" },
     { label: "Analiza mis lotes activos y desviaciones", tag: "Diagnóstico" },
     { label: "Revisa los indicadores recientes", tag: "Reportes" },
     { label: "Cambia tu color a salvia", tag: "Estilo" },
+];
+
+const QUICK_PROMPTS_NORMAL = [
+    { label: "¿Qué noticias importantes hay hoy en el mundo?", tag: "Internet" },
+    { label: "Explícame qué es la energía solar espacial", tag: "Ciencia" },
+    { label: "¿Cómo está el clima hoy en Quito?", tag: "Clima" },
+    { label: "Cambia tu color a botánico", tag: "Estilo" },
 ];
 
 export default function AssistantChatWidget() {
@@ -40,6 +47,8 @@ export default function AssistantChatWidget() {
         setFishModelId,
         voicesList,
         fishModelsList,
+        normalMode,
+        toggleNormalMode,
         liveMode,
         toggleLiveMode,
         widgetOpen,
@@ -117,7 +126,9 @@ export default function AssistantChatWidget() {
           : isSpeaking
             ? "Hablando…"
             : bridgeStatus.online
-              ? "En línea · Finca y consultas"
+              ? normalMode
+                ? "En línea · Modo normal (internet)"
+                : "En línea · Finca y consultas"
               : "Puente desconectado";
 
     return (
@@ -165,7 +176,7 @@ export default function AssistantChatWidget() {
                                                     JARVIS
                                                 </h2>
                                                 <span className="font-editorial text-lg text-ink/85">
-                                                    avícola
+                                                    {normalMode ? "normal" : "avícola"}
                                                 </span>
                                             </div>
                                             <p className="flex items-center gap-1.5 truncate text-[11px] font-medium text-ink/65">
@@ -273,6 +284,29 @@ export default function AssistantChatWidget() {
                                             className="overflow-hidden"
                                         >
                                             <div className="mt-2.5 space-y-2.5 rounded-2xl border border-ink/10 bg-plaster/75 p-3">
+                                                <div className="flex items-center justify-between gap-2 rounded-xl border border-ink/10 bg-white/80 px-2.5 py-2">
+                                                    <div className="min-w-0">
+                                                        <p className="text-[11px] font-bold text-ink">
+                                                            Modo JARVIS normal
+                                                        </p>
+                                                        <p className="truncate text-[10px] text-ink/60">
+                                                            Consultas generales y búsqueda web
+                                                        </p>
+                                                    </div>
+                                                    <button
+                                                        type="button"
+                                                        aria-pressed={normalMode}
+                                                        onClick={toggleNormalMode}
+                                                        className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold transition ${
+                                                            normalMode
+                                                                ? "bg-olive text-white shadow-xs"
+                                                                : "border border-ink/20 bg-plaster text-ink hover:border-ink"
+                                                        }`}
+                                                    >
+                                                        {normalMode ? "Activado" : "Modo JARVIS normal"}
+                                                    </button>
+                                                </div>
+
                                                 <div className="flex items-center justify-between gap-2">
                                                     <span className="text-[10px] font-bold uppercase tracking-wider text-ink/60">
                                                         Aura
@@ -490,7 +524,10 @@ export default function AssistantChatWidget() {
                                             Sugerencias rápidas
                                         </p>
                                         <div className="grid gap-1.5">
-                                            {QUICK_PROMPTS.map((item) => (
+                                            {(normalMode
+                                                ? QUICK_PROMPTS_NORMAL
+                                                : QUICK_PROMPTS_AVICOLA
+                                            ).map((item) => (
                                                 <button
                                                     key={item.label}
                                                     type="button"

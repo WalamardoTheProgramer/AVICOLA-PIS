@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
+import { useJarvis } from "../context/JarvisContext.jsx";
 import chickBody from "../assets/images/rig/chick_body.png";
 import chickWingLeft from "../assets/images/rig/chick_wing_left.png";
 import chickWingRight from "../assets/images/rig/chick_wing_right.png";
@@ -7,6 +8,7 @@ import chickFootLeft from "../assets/images/rig/chick_foot_left.png";
 import chickFootRight from "../assets/images/rig/chick_foot_right.png";
 import chickEyesBlink from "../assets/images/rig/chick_eyes_blink.png";
 import chickBeakOpen from "../assets/images/rig/chick_beak_open.png";
+import jarvisNormalSprite from "../assets/images/jarvis_normal_doom.png";
 
 export const JARVIS_THEMES = {
     gold: {
@@ -101,7 +103,10 @@ export default function JarvisChickenAvatar({
     onClick,
     className = "",
     badgeText,
+    normalMode,
 }) {
+    const jarvisCtx = useJarvis();
+    const isNormalMode = normalMode ?? Boolean(jarvisCtx?.normalMode);
     const shouldReduceMotion = useReducedMotion();
     const canvasRef = useRef(null);
     const [hovered, setHovered] = useState(false);
@@ -466,109 +471,134 @@ export default function JarvisChickenAvatar({
                     className="pointer-events-none absolute inset-0 h-full w-full"
                 />
 
-                {/* Articulated Pixel-Art Chicken Rig */}
-                <div
-                    className="relative z-10"
-                    style={{
-                        width: dims.chick,
-                        height: dims.chick * (1280 / 1080),
-                    }}
-                >
-                    <motion.img
-                        src={chickFootLeft}
-                        alt=""
-                        aria-hidden="true"
-                        draggable={false}
-                        animate={leftFootAnimate}
-                        transition={footTransition}
-                        style={{ ...pixelStyle, transformOrigin: "31% 90%" }}
-                        className="pointer-events-none absolute inset-0 h-full w-full object-contain"
-                    />
-                    <motion.img
-                        src={chickFootRight}
-                        alt=""
-                        aria-hidden="true"
-                        draggable={false}
-                        animate={rightFootAnimate}
-                        transition={footTransition}
-                        style={{ ...pixelStyle, transformOrigin: "69% 90%" }}
-                        className="pointer-events-none absolute inset-0 h-full w-full object-contain"
-                    />
-
+                {isNormalMode ? (
                     <motion.div
                         animate={bodyAnimate}
                         transition={bodyTransition}
                         style={{
+                            width: dims.chick * 1.12,
+                            height: dims.chick * 1.12,
                             transformOrigin: "50% 78%",
                             filter:
                                 state === "muted"
                                     ? "grayscale(0.45) brightness(0.88)"
                                     : `drop-shadow(0 8px 18px ${palette.glow})`,
                         }}
-                        className="relative h-full w-full"
+                        className="relative z-10 flex items-center justify-center"
                     >
-                        <motion.img
-                            src={chickWingLeft}
-                            alt=""
-                            aria-hidden="true"
-                            draggable={false}
-                            animate={leftWingAnimate}
-                            transition={wingTransition}
-                            style={{ ...pixelStyle, transformOrigin: "22% 56%" }}
-                            className="pointer-events-none absolute inset-0 h-full w-full object-contain"
-                        />
-                        <motion.img
-                            src={chickWingRight}
-                            alt=""
-                            aria-hidden="true"
-                            draggable={false}
-                            animate={rightWingAnimate}
-                            transition={wingTransition}
-                            style={{ ...pixelStyle, transformOrigin: "78% 56%" }}
-                            className="pointer-events-none absolute inset-0 h-full w-full object-contain"
-                        />
                         <img
-                            src={chickBody}
-                            alt="Pollo JARVIS"
+                            src={jarvisNormalSprite}
+                            alt="JARVIS Modo Normal"
                             draggable={false}
                             style={pixelStyle}
-                            className="pointer-events-none relative h-full w-full object-contain"
+                            className="pointer-events-none h-full w-full object-contain"
+                        />
+                    </motion.div>
+                ) : (
+                    /* Articulated Pixel-Art Chicken Rig */
+                    <div
+                        className="relative z-10"
+                        style={{
+                            width: dims.chick,
+                            height: dims.chick * (1280 / 1080),
+                        }}
+                    >
+                        <motion.img
+                            src={chickFootLeft}
+                            alt=""
+                            aria-hidden="true"
+                            draggable={false}
+                            animate={leftFootAnimate}
+                            transition={footTransition}
+                            style={{ ...pixelStyle, transformOrigin: "31% 90%" }}
+                            className="pointer-events-none absolute inset-0 h-full w-full object-contain"
+                        />
+                        <motion.img
+                            src={chickFootRight}
+                            alt=""
+                            aria-hidden="true"
+                            draggable={false}
+                            animate={rightFootAnimate}
+                            transition={footTransition}
+                            style={{ ...pixelStyle, transformOrigin: "69% 90%" }}
+                            className="pointer-events-none absolute inset-0 h-full w-full object-contain"
                         />
 
-                        {blinking && state !== "muted" && (
-                            <img
-                                src={chickEyesBlink}
+                        <motion.div
+                            animate={bodyAnimate}
+                            transition={bodyTransition}
+                            style={{
+                                transformOrigin: "50% 78%",
+                                filter:
+                                    state === "muted"
+                                        ? "grayscale(0.45) brightness(0.88)"
+                                        : `drop-shadow(0 8px 18px ${palette.glow})`,
+                            }}
+                            className="relative h-full w-full"
+                        >
+                            <motion.img
+                                src={chickWingLeft}
                                 alt=""
                                 aria-hidden="true"
                                 draggable={false}
-                                style={pixelStyle}
+                                animate={leftWingAnimate}
+                                transition={wingTransition}
+                                style={{ ...pixelStyle, transformOrigin: "22% 56%" }}
                                 className="pointer-events-none absolute inset-0 h-full w-full object-contain"
                             />
-                        )}
-
-                        {state === "speaking" && beakOpen && !shouldReduceMotion && (
-                            <img
-                                src={chickBeakOpen}
+                            <motion.img
+                                src={chickWingRight}
                                 alt=""
                                 aria-hidden="true"
                                 draggable={false}
-                                style={pixelStyle}
+                                animate={rightWingAnimate}
+                                transition={wingTransition}
+                                style={{ ...pixelStyle, transformOrigin: "78% 56%" }}
                                 className="pointer-events-none absolute inset-0 h-full w-full object-contain"
                             />
-                        )}
+                            <img
+                                src={chickBody}
+                                alt="Pollo JARVIS"
+                                draggable={false}
+                                style={pixelStyle}
+                                className="pointer-events-none relative h-full w-full object-contain"
+                            />
 
-                        {state === "muted" && !shouldReduceMotion && (
-                            <motion.span
-                                aria-hidden="true"
-                                animate={{ y: [0, -5, 0], opacity: [0.4, 0.9, 0.4] }}
-                                transition={{ duration: 2.2, repeat: Infinity }}
-                                className="pointer-events-none absolute -top-1 right-0 text-[10px] font-bold text-ink/60"
-                            >
-                                zZ
-                            </motion.span>
-                        )}
-                    </motion.div>
-                </div>
+                            {blinking && state !== "muted" && (
+                                <img
+                                    src={chickEyesBlink}
+                                    alt=""
+                                    aria-hidden="true"
+                                    draggable={false}
+                                    style={pixelStyle}
+                                    className="pointer-events-none absolute inset-0 h-full w-full object-contain"
+                                />
+                            )}
+
+                            {state === "speaking" && beakOpen && !shouldReduceMotion && (
+                                <img
+                                    src={chickBeakOpen}
+                                    alt=""
+                                    aria-hidden="true"
+                                    draggable={false}
+                                    style={pixelStyle}
+                                    className="pointer-events-none absolute inset-0 h-full w-full object-contain"
+                                />
+                            )}
+
+                            {state === "muted" && !shouldReduceMotion && (
+                                <motion.span
+                                    aria-hidden="true"
+                                    animate={{ y: [0, -5, 0], opacity: [0.4, 0.9, 0.4] }}
+                                    transition={{ duration: 2.2, repeat: Infinity }}
+                                    className="pointer-events-none absolute -top-1 right-0 text-[10px] font-bold text-ink/60"
+                                >
+                                    zZ
+                                </motion.span>
+                            )}
+                        </motion.div>
+                    </div>
+                )}
             </motion.div>
 
             {showStatus && (

@@ -23,6 +23,7 @@ const STORAGE_THEME_KEY = "jarvis_avicola_theme";
 const STORAGE_TTS_KEY = "jarvis_avicola_tts";
 const STORAGE_VOICE_KEY = "jarvis_avicola_voice_v2";
 const STORAGE_FISH_MODEL_KEY = "jarvis_avicola_fish_model_v2";
+const STORAGE_MODE_KEY = "jarvis_avicola_normal_mode_v1";
 
 export const JARVIS_VOICES_CATALOG = [
     { id: "fish_audio", gender: "Clonada", provider: "Fish Audio", label: "Fish Audio (Tu Voz Clonada / J.A.R.V.I.S. Latino)" },
@@ -94,6 +95,13 @@ export function JarvisProvider({ children }) {
     });
     const [voicesList, setVoicesList] = useState(JARVIS_VOICES_CATALOG);
     const [fishModelsList, setFishModelsList] = useState(FISH_MODELS_CATALOG);
+    const [normalMode, setNormalModeState] = useState(() => {
+        try {
+            return localStorage.getItem(STORAGE_MODE_KEY) === "true";
+        } catch {
+            return false;
+        }
+    });
     const [liveMode, setLiveMode] = useState(false);
     const [widgetOpen, setWidgetOpen] = useState(false);
     const [jarvisState, setJarvisState] = useState("idle");
@@ -798,7 +806,9 @@ export function JarvisProvider({ children }) {
             setNotice("Procesando con JARVIS…");
 
             try {
-                const liveFarm = farmContext || (await refreshFarmContext());
+                const liveFarm = normalMode
+                    ? null
+                    : farmContext || (await refreshFarmContext());
                 const history = messages
                     .filter((m) => m.id !== "jarvis-welcome")
                     .slice(-14)
@@ -812,6 +822,7 @@ export function JarvisProvider({ children }) {
                     tts: false,
                     voice,
                     fishModelId,
+                    jarvisMode: normalMode ? "normal" : "avicola",
                 });
 
                 const farmActionResults = await executeFarmActions(
@@ -894,6 +905,7 @@ export function JarvisProvider({ children }) {
             farmContext,
             fishModelId,
             messages,
+            normalMode,
             playBase64Audio,
             refreshFarmContext,
             startListening,
@@ -1025,10 +1037,50 @@ export function JarvisProvider({ children }) {
         [],
     );
 
-    const clearMessages = useCallback(() => {
-        setMessages([WELCOME_MESSAGE]);
-        setNotice("Conversación reiniciada.");
+    const setNormalMode = useCallback((enabled) => {
+        const next = Boolean(enabled);
+        setNormalModeState(next);
+        try {
+            localStorage.setItem(STORAGE_MODE_KEY, String(next));
+        } catch {
+            // ignore
+        }
+        setNotice(
+            next
+                ? "Modo JARVIS normal activado: responde cualquier pregunta y busca en internet."
+                : "Modo JARVIS avícola activado.",
+        );
+        setMessages((prev) =>
+            prev.length === 1 && prev[0]?.id === "jarvis-welcome"
+                ? [
+                      {
+                          ...WELCOME_MESSAGE,
+                          text: next
+                              ? "Modo JARVIS normal activo. Pregúntame sobre cualquier tema; buscaré información actualizada en internet."
+                              : WELCOME_MESSAGE.text,
+                          timestamp: new Date().toISOString(),
+                      },
+                  ]
+                : prev,
+        );
     }, []);
+
+    const toggleNormalMode = useCallback(() => {
+        setNormalMode(!normalMode);
+    }, [normalMode, setNormalMode]);
+
+    const clearMessages = useCallback(() => {
+        setMessages([
+            {
+                ...WELCOME_MESSAGE,
+                text: normalMode
+                    ? "Modo JARVIS normal activo. Pregúntame sobre cualquier tema; buscaré información actualizada en internet."
+                    : WELCOME_MESSAGE.text,
+                timestamp: new Date().toISOString(),
+            },
+        ]);
+        setNotice("Conversación reiniciada.");
+    }, [normalMode]);
 
     const value = useMemo(
         () => ({
@@ -1042,6 +1094,9 @@ export function JarvisProvider({ children }) {
             setFishModelId,
             voicesList,
             fishModelsList,
+            normalMode,
+            setNormalMode,
+            toggleNormalMode,
             testVoice,
             cloneFishVoice,
             liveMode,
@@ -1079,12 +1134,14 @@ export function JarvisProvider({ children }) {
             jarvisState,
             liveMode,
             messages,
+            normalMode,
             notice,
             refreshBridgeHealth,
             refreshFarmContext,
             runToolDirect,
             sendMessage,
             setFishModelId,
+            setNormalMode,
             setTheme,
             setTtsEnabled,
             setVoice,
@@ -1094,6 +1151,7 @@ export function JarvisProvider({ children }) {
             testVoice,
             theme,
             toggleLiveMode,
+            toggleNormalMode,
             ttsEnabled,
             voice,
             voicesList,
