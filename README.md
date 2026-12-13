@@ -33,14 +33,20 @@ docker compose exec roach1 cockroach sql --insecure --host=roach1:26257 --file=/
 docker compose exec roach1 cockroach sql --insecure --host=roach1:26257 --file=/workspace/database/seed.sql
 ```
 
-Construye e inicia la API y el frontend:
+Copia `.env.example` a `.env` (opcionalmente agrega tu `GEMINI_API_KEY`, `OPENROUTER_API_KEY` o `FISH_AUDIO_API_KEY` para activar todas las capacidades de voz e IA de JARVIS):
 
 ```powershell
-docker compose up --build -d api frontend
+Copy-Item .env.example .env
+```
+
+Construye e inicia la API, el frontend y el puente JARVIS IA (`puerto 8766`):
+
+```powershell
+docker compose up --build -d api frontend jarvis
 docker compose ps
 ```
 
-Abre `http://localhost:5173/app/`. El API está disponible en `http://localhost:8000`; CockroachDB solo está expuesto dentro de la red de Docker. Para crear el administrador inicial de la finca `1`, usa una contraseña nueva:
+Abre `http://localhost:5173/app/`. El API PHP está en `http://localhost:8000` y el puente JARVIS IA en `http://localhost:8766`; CockroachDB solo está expuesto dentro de la red de Docker. Para crear el administrador inicial de la finca `1`, usa una contraseña nueva:
 
 ```powershell
 $secure = Read-Host "Contrasena inicial (minimo 12 caracteres)" -AsSecureString
@@ -59,11 +65,11 @@ Para volver a levantar el entorno después de reiniciar Windows:
 docker compose up -d
 ```
 
-Para ver los registros: `docker compose logs -f api frontend roach1`. Para detener los servicios sin borrar datos: `docker compose down`. **No uses `docker compose down -v`** si quieres conservar la base de datos.
+Para ver los registros: `docker compose logs -f api frontend jarvis roach1`. Para detener los servicios sin borrar datos: `docker compose down`. **No uses `docker compose down -v`** si quieres conservar la base de datos.
 
-La otra persona puede trabajar el diseño en `frontend/src/`; Vite recarga sus cambios automáticamente. Debe conservar `frontend/package-lock.json` actualizado cuando cambie dependencias. Para pasar los cambios, puede crear una rama o un Pull Request en GitHub. Las credenciales y secretos locales no se comparten: cada persona crea sus propios usuarios de finca.
+La otra persona puede trabajar el diseño en `frontend/src/`; Vite recarga sus cambios automáticamente. Debe conservar `frontend/package-lock.json` actualizado cuando cambie dependencias. Para pasar los cambios, puede crear una rama o un Pull Request en GitHub. Las credenciales, claves API (`.env`, `jarvis-bridge/config/api_keys.json`) y secretos locales no se suben al repositorio: cada persona configura los suyos.
 
-Este Compose levanta la base, la API y el frontend. La integracion real con Gemini sigue pendiente.
+Este Compose levanta CockroachDB, la API PHP, el frontend React y el servicio Python de JARVIS (`jarvis-bridge`).
 
 ## Preparacion
 

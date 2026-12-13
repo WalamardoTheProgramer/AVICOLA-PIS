@@ -85,6 +85,30 @@ services:
       - api
     restart: unless-stopped
 
+  jarvis:
+    build:
+      context: ./jarvis-bridge
+      dockerfile: Dockerfile
+    environment:
+      JARVIS_BRIDGE_HOST: 0.0.0.0
+      JARVIS_BRIDGE_PORT: "8766"
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      FISH_AUDIO_API_KEY: ${FISH_AUDIO_API_KEY:-}
+      FISH_AUDIO_MODEL_ID: ${FISH_AUDIO_MODEL_ID:-25f7a79693254c1a81173e7d6071af1a}
+      JARVIS_VOICE: ${JARVIS_VOICE:-fish_audio}
+      AI_PROVIDER: ${AI_PROVIDER:-gemini}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-google/gemini-3.8-flash}
+      TIMEZONE: ${TIMEZONE:-America/Lima}
+    ports:
+      - "127.0.0.1:8766:8766"
+    volumes:
+      - ./jarvis-bridge/config:/app/config
+      - ./jarvis-bridge/memory:/app/memory
+      - ./jarvis-bridge/assets:/app/assets
+    restart: unless-stopped
+
 volumes:
   api-vendor:
   frontend-node-modules:
