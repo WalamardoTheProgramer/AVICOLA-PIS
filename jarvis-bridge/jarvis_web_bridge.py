@@ -336,6 +336,7 @@ JARVIS_VOICES = [
 CUSTOM_FISH_VOICES_PATH = BASE_DIR / "config" / "custom_fish_voices.json"
 
 FISH_VOICE_MODELS = [
+    {"id": "1177f1b1eef64faaac6189c86b33f265", "label": "Dr. Doom (Voz Clonada)"},
     {"id": "25f7a79693254c1a81173e7d6071af1a", "label": "Asistente Pollo Avícola (Tu Voz Clonada)"},
     {"id": "50c59087efe8430b8b68f5ea0392359d", "label": "Simon / Goku Latino (Voz Clonada)"},
     {"id": "408fef98d3054a3995bd07ba35e481ac", "label": "Simon / Goku v2 (Voz Clonada)"},

@@ -24,6 +24,9 @@ const STORAGE_TTS_KEY = "jarvis_avicola_tts";
 const STORAGE_VOICE_KEY = "jarvis_avicola_voice_v2";
 const STORAGE_FISH_MODEL_KEY = "jarvis_avicola_fish_model_v2";
 const STORAGE_MODE_KEY = "jarvis_avicola_normal_mode_v1";
+const STORAGE_AVICOLA_VOICE_BACKUP_KEY = "jarvis_avicola_voice_backup_v1";
+
+export const DR_DOOM_FISH_MODEL_ID = "1177f1b1eef64faaac6189c86b33f265";
 
 export const JARVIS_VOICES_CATALOG = [
     { id: "fish_audio", gender: "Clonada", provider: "Fish Audio", label: "Fish Audio (Tu Voz Clonada / J.A.R.V.I.S. Latino)" },
@@ -38,6 +41,7 @@ export const JARVIS_VOICES_CATALOG = [
 ];
 
 export const FISH_MODELS_CATALOG = [
+    { id: "1177f1b1eef64faaac6189c86b33f265", label: "Dr. Doom (Voz Clonada)" },
     { id: "25f7a79693254c1a81173e7d6071af1a", label: "Asistente Pollo Avícola (Tu Voz Clonada)" },
     { id: "50c59087efe8430b8b68f5ea0392359d", label: "Simon / Goku Latino (Voz Clonada)" },
     { id: "408fef98d3054a3995bd07ba35e481ac", label: "Simon / Goku v2 (Voz Clonada)" },
@@ -1037,33 +1041,58 @@ export function JarvisProvider({ children }) {
         [],
     );
 
-    const setNormalMode = useCallback((enabled) => {
-        const next = Boolean(enabled);
-        setNormalModeState(next);
-        try {
-            localStorage.setItem(STORAGE_MODE_KEY, String(next));
-        } catch {
-            // ignore
-        }
-        setNotice(
-            next
-                ? "Modo JARVIS normal activado: responde cualquier pregunta y busca en internet."
-                : "Modo JARVIS avícola activado.",
-        );
-        setMessages((prev) =>
-            prev.length === 1 && prev[0]?.id === "jarvis-welcome"
-                ? [
-                      {
-                          ...WELCOME_MESSAGE,
-                          text: next
-                              ? "Modo JARVIS normal activo. Pregúntame sobre cualquier tema; buscaré información actualizada en internet."
-                              : WELCOME_MESSAGE.text,
-                          timestamp: new Date().toISOString(),
-                      },
-                  ]
-                : prev,
-        );
-    }, []);
+    const setNormalMode = useCallback(
+        (enabled) => {
+            const next = Boolean(enabled);
+            setNormalModeState(next);
+            try {
+                localStorage.setItem(STORAGE_MODE_KEY, String(next));
+                if (next) {
+                    if (fishModelId !== DR_DOOM_FISH_MODEL_ID) {
+                        localStorage.setItem(
+                            STORAGE_AVICOLA_VOICE_BACKUP_KEY,
+                            JSON.stringify({ voice, fishModelId }),
+                        );
+                    }
+                    setVoice("fish_audio", DR_DOOM_FISH_MODEL_ID);
+                } else {
+                    const rawBackup = localStorage.getItem(
+                        STORAGE_AVICOLA_VOICE_BACKUP_KEY,
+                    );
+                    if (rawBackup) {
+                        const parsed = JSON.parse(rawBackup);
+                        setVoice(
+                            parsed?.voice || "fish_audio",
+                            parsed?.fishModelId || "25f7a79693254c1a81173e7d6071af1a",
+                        );
+                    }
+                }
+            } catch {
+                if (next) {
+                    setVoice("fish_audio", DR_DOOM_FISH_MODEL_ID);
+                }
+            }
+            setNotice(
+                next
+                    ? "Modo JARVIS normal activado (voz e imagen Dr. Doom + búsqueda web)."
+                    : "Modo JARVIS avícola activado.",
+            );
+            setMessages((prev) =>
+                prev.length === 1 && prev[0]?.id === "jarvis-welcome"
+                    ? [
+                          {
+                              ...WELCOME_MESSAGE,
+                              text: next
+                                  ? "Modo JARVIS normal activo con la voz de Dr. Doom. Pregúntame sobre cualquier tema; buscaré información actualizada en internet."
+                                  : WELCOME_MESSAGE.text,
+                              timestamp: new Date().toISOString(),
+                          },
+                      ]
+                    : prev,
+            );
+        },
+        [fishModelId, setVoice, voice],
+    );
 
     const toggleNormalMode = useCallback(() => {
         setNormalMode(!normalMode);
