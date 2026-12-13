@@ -1,130 +1,62 @@
 import { Link } from "react-router-dom";
 import { Alert, Badge, EmptyState } from "./UIPrimitives.jsx";
 import { cardClassName } from "./PageLayout.jsx";
-import { formatDate } from "../utils/formatDate.js";
 
 function lotLink(path, lotId) {
     return { pathname: path, search: `?lote=${encodeURIComponent(lotId)}` };
 }
 
-export function WorkerHomePanel({
-    pendingLots,
-    assignedPlans,
-    loading,
-    error,
-}) {
+export function WorkerHomePanel({ pendingLots, loading, error }) {
     if (loading) {
         return (
-            <div className="grid gap-5 lg:grid-cols-2" role="status">
-                <div className="h-52 animate-pulse rounded-2xl bg-slate-200" />
-                <div className="h-52 animate-pulse rounded-2xl bg-slate-200" />
-            </div>
+            <div className="h-52 animate-pulse rounded-2xl bg-slate-200" role="status" />
         );
     }
 
     return (
         <div className="space-y-5">
             {error && <Alert tone="error">{error}</Alert>}
-            <div className="grid gap-5 lg:grid-cols-2">
-                <section className={`${cardClassName} p-5`}>
-                    <div className="flex items-start justify-between gap-3">
-                        <div>
-                            <h2 className="text-lg font-bold text-ink">
-                                Registros pendientes de hoy
-                            </h2>
-                            <p className="mt-1 text-sm text-ink/65">
-                                Lotes activos que aún no tienen carga diaria.
-                            </p>
-                        </div>
-                        <Badge tone={pendingLots.length ? "warning" : "success"}>
-                            {pendingLots.length}
-                        </Badge>
+            <section className={`${cardClassName} p-5`}>
+                <div className="flex items-start justify-between gap-3">
+                    <div>
+                        <h2 className="text-lg font-bold text-ink">
+                            Registros pendientes de hoy
+                        </h2>
+                        <p className="mt-1 text-sm text-ink/65">
+                            Lotes activos que aún no tienen carga diaria.
+                        </p>
                     </div>
-                    {pendingLots.length ? (
-                        <ul className="mt-4 divide-y divide-ink/10">
-                            {pendingLots.map((lot) => (
-                                <li
-                                    key={lot.lote_id}
-                                    className="flex items-center justify-between gap-3 py-3"
+                    <Badge tone={pendingLots.length ? "warning" : "success"}>
+                        {pendingLots.length}
+                    </Badge>
+                </div>
+                {pendingLots.length ? (
+                    <ul className="mt-4 divide-y divide-ink/10">
+                        {pendingLots.map((lot) => (
+                            <li
+                                key={lot.lote_id}
+                                className="flex items-center justify-between gap-3 py-3"
+                            >
+                                <span className="font-semibold text-ink">
+                                    Lote {lot.lote_id} · Galpón {lot.galpon_id}
+                                </span>
+                                <Link
+                                    className="font-bold text-olive-dark underline underline-offset-4"
+                                    to={lotLink("/registro-diario", lot.lote_id)}
                                 >
-                                    <span className="font-semibold text-ink">
-                                        Lote {lot.lote_id} · Galpón{" "}
-                                        {lot.galpon_id}
-                                    </span>
-                                    <Link
-                                        className="font-bold text-olive-dark underline underline-offset-4"
-                                        to={lotLink(
-                                            "/registro-diario",
-                                            lot.lote_id,
-                                        )}
-                                    >
-                                        Registrar
-                                    </Link>
-                                </li>
-                            ))}
-                        </ul>
-                    ) : (
-                        <EmptyState
-                            className="mt-4"
-                            title="Todo al día"
-                            description="No hay registros diarios pendientes en tus lotes activos."
-                        />
-                    )}
-                </section>
-
-                <section className={`${cardClassName} p-5`}>
-                    <div className="flex items-start justify-between gap-3">
-                        <div>
-                            <h2 className="text-lg font-bold text-ink">
-                                Tareas asignadas
-                            </h2>
-                            <p className="mt-1 text-sm text-ink/65">
-                                Planes pendientes o en progreso a tu cargo.
-                            </p>
-                        </div>
-                        <Badge>{assignedPlans.length}</Badge>
-                    </div>
-                    {assignedPlans.length ? (
-                        <ul className="mt-4 divide-y divide-ink/10">
-                            {assignedPlans.slice(0, 5).map((plan) => (
-                                <li key={plan.plan_id} className="py-3">
-                                    <p className="font-semibold text-ink">
-                                        {plan.titulo}
-                                    </p>
-                                    <p className="mt-1 text-sm text-ink/65">
-                                        Lote {plan.lote_id} · vence{" "}
-                                        {formatDate(plan.fecha_limite)}
-                                    </p>
-                                    <Badge
-                                        className="mt-2"
-                                        tone={
-                                            plan.estado === "EN_PROGRESO"
-                                                ? "warning"
-                                                : "neutral"
-                                        }
-                                    >
-                                        {plan.estado === "EN_PROGRESO"
-                                            ? "En progreso"
-                                            : "Pendiente"}
-                                    </Badge>
-                                </li>
-                            ))}
-                        </ul>
-                    ) : (
-                        <EmptyState
-                            className="mt-4"
-                            title="No tienes tareas asignadas"
-                            description="Cuando te asignen un plan, aparecerá aquí."
-                        />
-                    )}
-                </section>
-            </div>
-            <Link
-                to="/planes-accion"
-                className="inline-flex min-h-11 items-center rounded-xl px-4 font-semibold text-olive-dark underline underline-offset-4"
-            >
-                Ver todos los planes de acción
-            </Link>
+                                    Registrar
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                ) : (
+                    <EmptyState
+                        className="mt-4"
+                        title="Todo al día"
+                        description="No hay registros diarios pendientes en tus lotes activos."
+                    />
+                )}
+            </section>
         </div>
     );
 }

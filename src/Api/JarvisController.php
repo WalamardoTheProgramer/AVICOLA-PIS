@@ -102,21 +102,6 @@ final class JarvisController
             ];
         }
 
-        $planes = [];
-        try {
-            $planes = $this->connection->fetchAllAssociative(
-                'SELECT p.plan_id, p.lote_id, p.titulo, p.descripcion, p.prioridad,
-                        p.fecha_limite, p.estado, u.nombre AS responsable_nombre, p.responsable_usuario_id
-                 FROM planes_accion p
-                 JOIN usuarios u ON u.usuario_id = p.responsable_usuario_id
-                 WHERE p.finca_id = :finca_id
-                 ORDER BY p.fecha_limite ASC LIMIT 25',
-                ['finca_id' => $fincaId],
-            );
-        } catch (Throwable) {
-            $planes = [];
-        }
-
         $eventos = [];
         try {
             $eventos = $this->connection->fetchAllAssociative(
@@ -161,7 +146,6 @@ final class JarvisController
                 'galpones' => $galpones,
                 'lineas_geneticas' => $lineas,
                 'lotes' => $lotSummaries,
-                'planes_accion' => $planes,
                 'eventos_sanitarios_recientes' => $eventos,
                 'usuarios' => $usuarios,
                 'recomendaciones_ia' => $recomendaciones,

@@ -108,14 +108,14 @@ AVICOLA_TOOL_DECLARATIONS: list[dict] = [
         "description": (
             "Navega automáticamente en la aplicación web Gestión Avícola a una sección específica "
             "(/dashboard, /lotes, /registro-diario, /pesajes, /eventos-sanitarios, /indicadores, "
-            "/desviaciones, /planes-accion, /usuarios, /asistente)."
+            "/desviaciones, /administracion, /usuarios, /asistente)."
         ),
         "parameters": {
             "type": "OBJECT",
             "properties": {
                 "route": {
                     "type": "STRING",
-                    "description": "Ruta destino, ej: /dashboard, /lotes, /registro-diario, /pesajes, /eventos-sanitarios, /indicadores, /desviaciones, /planes-accion, /usuarios, /asistente",
+                    "description": "Ruta destino, ej: /dashboard, /lotes, /registro-diario, /pesajes, /eventos-sanitarios, /indicadores, /desviaciones, /administracion, /usuarios, /asistente",
                 }
             },
             "required": ["route"],
@@ -125,7 +125,7 @@ AVICOLA_TOOL_DECLARATIONS: list[dict] = [
         "name": "avicola_get_farm_summary",
         "description": (
             "Devuelve un resumen completo y actualizado de la finca avícola actual: galpones, líneas genéticas, "
-            "lotes activos y cerrados, últimos indicadores, desviaciones detectadas, planes de acción y usuarios."
+            "lotes activos y cerrados, últimos indicadores, desviaciones detectadas y usuarios."
         ),
         "parameters": {"type": "OBJECT", "properties": {}},
     },
@@ -211,34 +211,6 @@ AVICOLA_TOOL_DECLARATIONS: list[dict] = [
                 "observacion": {"type": "STRING", "description": "Detalle adicional (opcional)"},
             },
             "required": ["lote_id", "fecha", "tipo_evento", "descripcion"],
-        },
-    },
-    {
-        "name": "avicola_create_action_plan",
-        "description": "Crea un nuevo plan de acción correctivo o preventivo vinculado a un lote (requiere rol ADMINISTRADOR).",
-        "parameters": {
-            "type": "OBJECT",
-            "properties": {
-                "lote_id": {"type": "INTEGER", "description": "ID del lote"},
-                "titulo": {"type": "STRING", "description": "Título del plan de acción"},
-                "descripcion": {"type": "STRING", "description": "Acciones concretas a realizar"},
-                "responsable_usuario_id": {"type": "INTEGER", "description": "ID del usuario responsable activo"},
-                "prioridad": {"type": "STRING", "description": "BAJA, MEDIA, ALTA o CRITICA"},
-                "fecha_limite": {"type": "STRING", "description": "Fecha límite YYYY-MM-DD"},
-            },
-            "required": ["lote_id", "titulo", "descripcion", "responsable_usuario_id", "prioridad", "fecha_limite"],
-        },
-    },
-    {
-        "name": "avicola_update_action_plan",
-        "description": "Actualiza el estado de un plan de acción existente (PENDIENTE, EN_PROGRESO, COMPLETADO, CANCELADO).",
-        "parameters": {
-            "type": "OBJECT",
-            "properties": {
-                "plan_id": {"type": "INTEGER", "description": "ID del plan de acción"},
-                "estado": {"type": "STRING", "description": "PENDIENTE, EN_PROGRESO, COMPLETADO o CANCELADO"},
-            },
-            "required": ["plan_id", "estado"],
         },
     },
     {
@@ -782,8 +754,6 @@ def execute_single_tool(
         "avicola_create_daily_record",
         "avicola_create_weighing",
         "avicola_create_sanitary_event",
-        "avicola_create_action_plan",
-        "avicola_update_action_plan",
         "avicola_save_recommendation",
         "avicola_create_worker",
         "avicola_toggle_worker",
@@ -946,7 +916,7 @@ def _build_fair_presentation(farm_context: dict | None) -> str:
         f"Hola, soy JARVIS, soy un asistente de IA creado para reportes, consultas y diagnósticos{finca_intro}. "
         "Superviso en tiempo real los lotes de aves, registros diarios de alimento, agua, mortalidad, pesajes y postura, "
         "comparándolos con la curva estándar para detectar desviaciones preventivas o críticas. "
-        "Además, genero diagnósticos inteligentes, planes de acción e informes ejecutivos, y respondo cualquier consulta técnica o general por voz y texto."
+        "Además, genero diagnósticos inteligentes e informes ejecutivos, y respondo cualquier consulta técnica o general por voz y texto."
     )
 
 
@@ -998,7 +968,7 @@ def _build_system_instruction(
             "Enfoque principal: asistir en la operación de la finca avícola (`avicola_*`), analizar indicadores, desviaciones y guardar diagnósticos.\n"
             "Reglas avícolas:\n"
             "- Si el usuario pide ir a una sección de la app, usa `avicola_navigate`.\n"
-            "- Si pide crear/cerrar lotes, registrar datos diarios, pesajes, eventos sanitarios, planes de acción, "
+            "- Si pide crear/cerrar lotes, registrar datos diarios, pesajes, eventos sanitarios, "
             "guardar diagnósticos IA (`avicola_save_recommendation`) o gestionar trabajadores, ejecuta directamente la herramienta `avicola_*`.\n"
             "- Para análisis zootécnicos (peso vs estándar, mortalidad, postura, consumo, desviaciones PREVENTIVAS/CRÍTICAS), "
             "usa los datos reales del contexto de finca a continuación y entrega cifras exactas.\n"

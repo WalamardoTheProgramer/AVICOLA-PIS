@@ -745,7 +745,7 @@ export default function AssistantPage() {
                                 : [
                                       "JARVIS, preséntate",
                                       "Genera un diagnóstico completo de mis lotes activos y guárdalo en recomendaciones IA",
-                                      "Revisa las desviaciones y dime qué planes de acción urgentes sugieres",
+                                      "Revisa las desviaciones recientes y dime qué medidas preventivas recomiendas",
                                       "Busca en la web las últimas recomendaciones de manejo para pollos de engorde",
                                   ]
                             ).map((prompt) => (

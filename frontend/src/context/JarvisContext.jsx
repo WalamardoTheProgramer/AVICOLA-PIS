@@ -532,33 +532,6 @@ export function JarvisProvider({ children }) {
                             ok: true,
                             detail: `Evento ${p.tipo_evento} registrado en lote #${p.lote_id}`,
                         });
-                    } else if (type === "avicola_create_action_plan") {
-                        const res = await api.createActionPlan(user.finca_id, {
-                            lote_id: Number(p.lote_id),
-                            titulo: p.titulo,
-                            descripcion: p.descripcion,
-                            responsable_usuario_id: Number(p.responsable_usuario_id),
-                            prioridad: p.prioridad,
-                            fecha_limite: p.fecha_limite,
-                        });
-                        shouldRefresh = true;
-                        results.push({
-                            type,
-                            ok: true,
-                            detail: `Plan de acción #${res.data?.plan_id ?? ""} creado`,
-                        });
-                    } else if (type === "avicola_update_action_plan") {
-                        await api.updateActionPlan(
-                            user.finca_id,
-                            Number(p.plan_id),
-                            p.estado,
-                        );
-                        shouldRefresh = true;
-                        results.push({
-                            type,
-                            ok: true,
-                            detail: `Plan #${p.plan_id} -> ${p.estado}`,
-                        });
                     } else if (type === "avicola_save_recommendation") {
                         await api.createRecommendation(user.finca_id, {
                             lote_id: Number(p.lote_id),

@@ -163,18 +163,6 @@ export const api = {
             method: "PATCH",
             body: JSON.stringify({ estado: "CERRADO" }),
         }),
-    actionPlans: (fincaId, options = {}) =>
-        request(`/api/fincas/${fincaId}/planes-accion`, options),
-    createActionPlan: (fincaId, plan) =>
-        request(`/api/fincas/${fincaId}/planes-accion`, {
-            method: "POST",
-            body: JSON.stringify(plan),
-        }),
-    updateActionPlan: (fincaId, planId, estado) =>
-        request(`/api/fincas/${fincaId}/planes-accion/${planId}`, {
-            method: "PATCH",
-            body: JSON.stringify({ estado }),
-        }),
     indicators: (fincaId, lotId) =>
         request(`/api/fincas/${fincaId}/lotes/${lotId}/indicadores`),
     deviations: (fincaId, lotId, options = {}) =>

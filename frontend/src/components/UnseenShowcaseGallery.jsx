@@ -48,12 +48,12 @@ const SCENES = [
         index: "04",
         category: "Producción",
         title: "Postura y Calidad",
-        subtitle: "Rendimiento integral y planes de acción",
+        subtitle: "Rendimiento integral de postura y granja",
         description:
-            "Trazabilidad de producción de huevos, porcentaje de rotura y asignación inmediata de tareas correctivas al equipo.",
+            "Trazabilidad diaria de producción de huevos, porcentaje de rotura y seguimiento productivo del lote.",
         image: harvestSteps,
-        route: "/planes-accion",
-        cta: "Ver planes de acción",
+        route: "/registro-diario",
+        cta: "Ver registros diarios",
     },
 ];
 

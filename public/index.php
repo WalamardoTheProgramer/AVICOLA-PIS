@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Api\AuthContext;
-use App\Api\ActionPlanController;
 use App\Api\AdministrationController;
 use App\Api\AuthController;
 use App\Api\DailyRecordController;
@@ -285,51 +284,6 @@ try {
             JsonResponse::send(['error' => 'Solo se permite cerrar el lote.'], 422);
         }
         (new LoteController($connection))->close($fincaId, (int) $matches[2]);
-    }
-
-    if ($method === 'GET' && preg_match('#^/api/fincas/(\d+)/planes-accion$#', $path, $matches)) {
-        $fincaId = (int) $matches[1];
-        $connection = ConnectionFactory::create($databaseConfig);
-        $user = AuthContext::requireUser($connection);
-        AuthContext::requireFinca($user, $fincaId);
-
-        (new ActionPlanController($connection))->index(
-            $fincaId,
-            (string) $user['usuario_id'],
-        );
-    }
-
-    if ($method === 'POST' && preg_match('#^/api/fincas/(\d+)/planes-accion$#', $path, $matches)) {
-        $fincaId = (int) $matches[1];
-        $connection = ConnectionFactory::create($databaseConfig);
-        $user = AuthContext::requireUser($connection);
-        AuthContext::requireFinca($user, $fincaId);
-        AuthContext::requireAdministrator($user);
-        AuthContext::requireCsrf();
-
-        (new ActionPlanController($connection))->create(
-            $fincaId,
-            (string) $user['usuario_id'],
-            $readJson(),
-        );
-    }
-
-    if (
-        $method === 'PATCH'
-        && preg_match('#^/api/fincas/(\d+)/planes-accion/(\d+)$#', $path, $matches)
-    ) {
-        $fincaId = (int) $matches[1];
-        $connection = ConnectionFactory::create($databaseConfig);
-        $user = AuthContext::requireUser($connection);
-        AuthContext::requireFinca($user, $fincaId);
-        AuthContext::requireCsrf();
-
-        (new ActionPlanController($connection))->updateStatus(
-            $fincaId,
-            (int) $matches[2],
-            $user,
-            $readJson(),
-        );
     }
 
     if (

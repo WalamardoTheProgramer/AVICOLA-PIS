@@ -24,8 +24,7 @@ const allSections = [
     { num: "05", to: "/eventos-sanitarios", label: "Eventos sanitarios", sub: "Vacunas, vitaminas y alertas" },
     { num: "06", to: "/indicadores", label: "Indicadores", sub: "Curva estándar zootécnica" },
     { num: "07", to: "/desviaciones", label: "Desviaciones", sub: "Alertas preventivas & críticas" },
-    { num: "08", to: "/planes-accion", label: "Planes de acción", sub: "Seguimiento correctivo del equipo" },
-    { num: "09", to: "/asistente", label: "JARVIS IA", sub: "Control neural por voz & diagnósticos" },
+    { num: "08", to: "/asistente", label: "JARVIS IA", sub: "Control neural por voz & diagnósticos" },
 ];
 
 export default function AppNavigation() {
@@ -65,13 +64,13 @@ export default function AppNavigation() {
             ? [
                   ...allSections,
                   {
-                      num: "10",
+                      num: "09",
                       to: "/administracion",
                       label: "Administración",
                       sub: "Galpones, líneas genéticas & alimento",
                   },
                   {
-                      num: "11",
+                      num: "10",
                       to: "/usuarios",
                       label: "Usuarios",
                       sub: "Permisos & operadores de finca",

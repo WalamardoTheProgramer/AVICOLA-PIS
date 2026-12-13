@@ -16,7 +16,6 @@ import { SessionProvider, useSession } from "./context/SessionContext.jsx";
 import { JarvisProvider } from "./context/JarvisContext.jsx";
 import { ToastProvider } from "./context/ToastContext.jsx";
 
-const ActionPlansPage = lazy(() => import("./pages/ActionPlansPage.jsx"));
 const AdministrationPage = lazy(() => import("./pages/AdministrationPage.jsx"));
 const AssistantPage = lazy(() => import("./pages/AssistantPage.jsx"));
 const DailyRecordPage = lazy(() => import("./pages/DailyRecordPage.jsx"));
@@ -41,7 +40,6 @@ const routeTitles = {
     "/eventos-sanitarios": "Eventos sanitarios",
     "/indicadores": "Indicadores",
     "/desviaciones": "Desviaciones",
-    "/planes-accion": "Planes de acción",
     "/asistente": "JARVIS IA",
     "/login": "Iniciar sesión",
 };
@@ -226,16 +224,6 @@ function AppRoutes() {
                                         element={
                                             user ? (
                                                 <ProductionInsightsPage focusSection="desviaciones" />
-                                            ) : (
-                                                <Navigate to="/login" replace />
-                                            )
-                                        }
-                                    />
-                                    <Route
-                                        path="/planes-accion"
-                                        element={
-                                            user ? (
-                                                <ActionPlansPage />
                                             ) : (
                                                 <Navigate to="/login" replace />
                                             )

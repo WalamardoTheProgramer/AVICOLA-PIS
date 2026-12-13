@@ -125,7 +125,6 @@ export default function DashboardPage() {
     const [rolePanelLoading, setRolePanelLoading] = useState(true);
     const [rolePanelError, setRolePanelError] = useState("");
     const [pendingDailyLots, setPendingDailyLots] = useState([]);
-    const [assignedPlans, setAssignedPlans] = useState([]);
     const [productionAlerts, setProductionAlerts] = useState([]);
 
     useEffect(() => {
@@ -203,29 +202,16 @@ export default function DashboardPage() {
         async function loadRolePanels() {
             try {
                 if (user?.rol === "TRABAJADOR") {
-                    const [planResult, ...recordResults] = await Promise.all([
-                        api.actionPlans(finca.finca_id, {
-                            signal: controller.signal,
-                        }),
-                        ...activeLotList.map((lot) =>
+                    const recordResults = await Promise.all(
+                        activeLotList.map((lot) =>
                             api.dailyRecords(
                                 finca.finca_id,
                                 Number(lot.lote_id),
                                 { signal: controller.signal },
                             ),
                         ),
-                    ]);
-                    if (!active) return;
-                    setAssignedPlans(
-                        planResult.data.filter(
-                            (plan) =>
-                                String(plan.responsable_usuario_id) ===
-                                    String(user.usuario_id) &&
-                                !["COMPLETADO", "CANCELADO"].includes(
-                                    plan.estado,
-                                ),
-                        ),
                     );
+                    if (!active) return;
                     setPendingDailyLots(
                         activeLotList.filter(
                             (_lot, index) =>
@@ -926,7 +912,7 @@ export default function DashboardPage() {
                                         </p>
                                         <h2 className="mt-1 text-2xl font-bold tracking-tight text-ink">
                                             {user?.rol === "TRABAJADOR"
-                                                ? "Pendientes y tareas del día"
+                                                ? "Registros pendientes de hoy"
                                                 : "Alertas activas de producción"}
                                         </h2>
                                     </div>
@@ -942,7 +928,6 @@ export default function DashboardPage() {
                                 {user?.rol === "TRABAJADOR" ? (
                                     <WorkerHomePanel
                                         pendingLots={pendingDailyLots}
-                                        assignedPlans={assignedPlans}
                                         loading={rolePanelLoading}
                                         error={rolePanelError}
                                     />

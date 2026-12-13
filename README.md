@@ -166,9 +166,6 @@ await fetch('/api/auth/login', {
 - `GET /api/fincas/{finca_id}/lotes/{lote_id}/indicadores` y `/desviaciones`: consulta de indicadores y comparacion con curvas estandar.
 - `GET`, `POST`, `PATCH` y `DELETE /api/fincas/{finca_id}/lotes/{lote_id}/pesajes`: consulta, registro, correccion y anulacion logica de pesajes semanales.
 - `GET`, `POST`, `PATCH` y `DELETE /api/fincas/{finca_id}/lotes/{lote_id}/eventos-sanitarios`: consulta, registro, correccion y anulacion de eventos operativos/sanitarios.
-- `GET /api/fincas/{finca_id}/planes-accion`: lista los planes de la finca y los usuarios activos que pueden ser responsables.
-- `POST /api/fincas/{finca_id}/planes-accion`: administrador; crea un plan con lote, titulo, descripcion, responsable, prioridad y fecha limite.
-- `PATCH /api/fincas/{finca_id}/planes-accion/{plan_id}`: el administrador o responsable actualiza el estado.
 - `GET /api/fincas/{finca_id}/usuarios`: administrador; lista cuentas de la finca.
 - `POST /api/fincas/{finca_id}/usuarios`: administrador; crea un trabajador. Requiere `nombre`, `email` y `password` de al menos 12 caracteres y no mas de 72 bytes.
 - `PATCH /api/fincas/{finca_id}/usuarios/{usuario_id}`: administrador; activa/desactiva un trabajador con `{"activo": false}`.
