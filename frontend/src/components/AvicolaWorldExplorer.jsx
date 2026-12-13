@@ -98,23 +98,23 @@ export default function AvicolaWorldExplorer({
             const cy = height / 2;
             const R = Math.min(width, height) * (compact ? 0.36 : 0.38);
 
-            // Ambient dark halo behind sphere
+            // Ambient green-earth halo behind sphere
             const bgGrad = ctx.createRadialGradient(cx, cy, R * 0.2, cx, cy, R * 1.45);
-            bgGrad.addColorStop(0, "rgba(197, 216, 157, 0.10)");
-            bgGrad.addColorStop(0.55, "rgba(245, 158, 11, 0.04)");
+            bgGrad.addColorStop(0, "rgba(200, 220, 160, 0.14)");
+            bgGrad.addColorStop(0.55, "rgba(182, 103, 58, 0.08)");
             bgGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
             ctx.fillStyle = bgGrad;
             ctx.beginPath();
             ctx.arc(cx, cy, R * 1.45, 0, Math.PI * 2);
             ctx.fill();
 
-            // Render Unseen-style RGB chromatic split wireframe passes
+            // Render botanical-earth chromatic split wireframe passes
             const passes = shouldReduceMotion
-                ? [{ dx: 0, dy: 0, col: "rgba(244,239,234,0.22)", g: 0 }]
+                ? [{ dx: 0, dy: 0, col: "rgba(246,242,233,0.22)", g: 0 }]
                 : [
-                      { dx: -1.4, dy: 0, col: "rgba(255, 92, 64, 0.20)", g: 2.2 },
-                      { dx: 1.4, dy: 0, col: "rgba(56, 189, 248, 0.20)", g: 2.2 },
-                      { dx: 0, dy: 0, col: "rgba(244, 239, 234, 0.26)", g: 1.4 },
+                      { dx: -1.4, dy: 0, col: "rgba(198, 125, 74, 0.24)", g: 2.2 },
+                      { dx: 1.4, dy: 0, col: "rgba(142, 184, 102, 0.24)", g: 2.2 },
+                      { dx: 0, dy: 0, col: "rgba(246, 242, 233, 0.26)", g: 1.4 },
                   ];
 
             for (const pass of passes) {
@@ -159,8 +159,8 @@ export default function AvicolaWorldExplorer({
                 ctx.fill();
 
                 if (p.z > 0.15) {
-                    ctx.font = "600 10px Satoshi, system-ui, sans-serif";
-                    ctx.fillStyle = "rgba(255,255,255,0.82)";
+                    ctx.font = '600 10px "Plus Jakarta Sans", Satoshi, system-ui, sans-serif';
+                    ctx.fillStyle = "rgba(255,255,255,0.86)";
                     ctx.fillText(node.label, p.x + 8, p.y + 3);
                 }
                 ctx.globalAlpha = 1;
@@ -207,7 +207,7 @@ export default function AvicolaWorldExplorer({
     return (
         <section
             aria-label="Explorador 3D del ecosistema avícola"
-            className="relative isolate overflow-hidden rounded-[2rem] border border-white/12 bg-[#111110] text-white shadow-[0_28px_72px_-24px_rgba(17,17,16,0.75)]"
+            className="relative isolate overflow-hidden rounded-[2rem] border border-light-green/15 bg-[#16261B] text-white shadow-[0_28px_72px_-24px_rgba(22,38,27,0.72)]"
         >
             <div className="unseen-grain pointer-events-none absolute inset-0 opacity-[0.06]" />
 

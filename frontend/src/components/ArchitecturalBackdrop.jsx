@@ -195,25 +195,25 @@ export default function ArchitecturalBackdrop() {
                 const rx = rp.radius;
                 const ry = rp.radius * rp.aspect;
 
-                // Subtle cyan chromatic outer refraction ring
+                // Subtle botanical olive-sage refraction ring
                 ctx.beginPath();
                 ctx.ellipse(rp.x + 1.2, rp.y, rx, ry, 0, 0, Math.PI * 2);
-                ctx.strokeStyle = `rgba(120, 196, 212, ${alpha * 0.55})`;
+                ctx.strokeStyle = `rgba(122, 162, 102, ${alpha * 0.52})`;
                 ctx.lineWidth = rp.lineWidth;
                 ctx.stroke();
 
-                // Crisp bright sunlit water crest ring
+                // Crisp warm sunlit water crest ring
                 ctx.beginPath();
                 ctx.ellipse(rp.x, rp.y, rx, ry, 0, 0, Math.PI * 2);
-                ctx.strokeStyle = `rgba(255, 255, 255, ${alpha * 0.95})`;
+                ctx.strokeStyle = `rgba(255, 250, 240, ${alpha * 0.92})`;
                 ctx.lineWidth = rp.lineWidth;
                 ctx.stroke();
 
-                // Delicate dark shadow trough just inside crest
+                // Delicate mossy shadow trough just inside crest
                 if (rx > 8) {
                     ctx.beginPath();
                     ctx.ellipse(rp.x, rp.y + 0.8, rx * 0.9, ry * 0.9, 0, 0, Math.PI * 2);
-                    ctx.strokeStyle = `rgba(60, 74, 68, ${alpha * 0.25})`;
+                    ctx.strokeStyle = `rgba(46, 68, 44, ${alpha * 0.25})`;
                     ctx.lineWidth = 0.8;
                     ctx.stroke();
                 }
@@ -263,8 +263,8 @@ export default function ArchitecturalBackdrop() {
     }, [shouldReduceMotion]);
 
     return (
-        <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#EFECE7]">
-            {/* Sunlit Arched Colonnade & Water Pool Photography Layer */}
+        <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#ECE7D9]">
+            {/* Sunlit Bio-Climatic Poultry Sanctuary & Pond Photography Layer */}
             <img
                 ref={bgImgRef}
                 src={colonnadeWaterBg}
@@ -272,8 +272,8 @@ export default function ArchitecturalBackdrop() {
                 className="h-full w-full object-cover opacity-90 transition-transform duration-75 ease-out"
                 style={{ transform: "scale(1.06)", willChange: "transform" }}
             />
-            {/* Soft Bright Mist Diffusion so UI typography stays crisp while arches & water shine */}
-            <div className="absolute inset-0 bg-gradient-to-b from-[#F4F1EC]/44 via-[#F4F1EC]/22 to-[#EAE5DD]/16" />
+            {/* Soft Warm Earth & Meadow Mist Diffusion */}
+            <div className="absolute inset-0 bg-gradient-to-b from-[#F6F2E9]/46 via-[#EBE3D1]/22 to-[#DDD0B8]/18" />
             {/* Interactive Water Ripples, Bubbles & Gliding Birds Canvas */}
             <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
             {/* Subtle Unseen Film Grain */}

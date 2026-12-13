@@ -9,18 +9,31 @@
 }
 
 @theme {
-  --font-sans: "Satoshi", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
-  --color-plaster: #F4EFEA;
-  --color-cream: #EFE8DF;
-  --color-sand: #E6DDD2;
-  --color-obsidian: #161615;
-  --color-charcoal: #222220;
-  --color-ink: #212121;
-  --color-light-green: #C5D89D;
-  --color-sage: #9CAB84;
-  --color-olive: #7D8E60;
-  --color-olive-dark: #566545;
+  --font-sans: "Plus Jakarta Sans", "Satoshi", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Fraunces", Georgia, "Times New Roman", serif;
+  --color-plaster: #F6F2E9;
+  --color-cream: #EBE3D1;
+  --color-sand: #DDD0B8;
+  --color-obsidian: #18291E;
+  --color-charcoal: #263E2E;
+  --color-ink: #1F3526;
+  --color-light-green: #C8DCA0;
+  --color-sage: #8EA868;
+  --color-olive: #688743;
+  --color-olive-dark: #3F5A29;
+  --color-terracotta: #B6673A;
+  --color-earth: #7A5438;
+  --color-slate-50: #F8F5EE;
+  --color-slate-100: #EFE8D8;
+  --color-slate-200: #DDD2BD;
+  --color-slate-300: #C8BA9F;
+  --color-slate-400: #8D8674;
+  --color-slate-500: #6B6A58;
+  --color-slate-600: #4E5844;
+  --color-slate-700: #394833;
+  --color-slate-800: #283A27;
+  --color-slate-900: #1D2E1E;
+  --color-slate-950: #142216;
 }
 
 :root {
@@ -95,9 +108,9 @@ html {
 .unseen-sticky-fade {
   background: linear-gradient(
     to bottom,
-    rgba(244, 241, 236, 0.78) 0%,
-    rgba(244, 241, 236, 0.56) 72%,
-    rgba(244, 241, 236, 0) 100%
+    rgba(246, 242, 233, 0.84) 0%,
+    rgba(246, 242, 233, 0.62) 72%,
+    rgba(246, 242, 233, 0) 100%
   );
   backdrop-filter: blur(10px);
 }
