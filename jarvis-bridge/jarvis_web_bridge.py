@@ -911,12 +911,13 @@ def _build_fair_presentation(farm_context: dict | None) -> str:
     finca_nombre = ""
     if isinstance(farm_context, dict):
         finca_nombre = str((farm_context.get("finca") or {}).get("nombre", "")).strip()
-    finca_intro = f" en {finca_nombre}" if finca_nombre else " dentro de Gestión Avícola"
+    finca_intro = f" para {finca_nombre}" if finca_nombre else " dentro de Gestión Avícola"
     return (
-        f"Hola, soy JARVIS, soy un asistente de IA creado para reportes, consultas y diagnósticos{finca_intro}. "
-        "Superviso en tiempo real los lotes de aves, registros diarios de alimento, agua, mortalidad, pesajes y postura, "
+        f"Hola, estimados miembros del jurado. Soy JARVIS, el asistente de inteligencia artificial{finca_intro}. "
+        "Superviso en tiempo real los lotes de aves, registros diarios de alimento, agua, mortalidad, pesajes semanales y postura, "
         "comparándolos con la curva estándar para detectar desviaciones preventivas o críticas. "
-        "Además, genero diagnósticos inteligentes e informes ejecutivos, y respondo cualquier consulta técnica o general por voz y texto."
+        "Además, realizo diagnósticos inteligentes, ejecuto registros y navegaciones por voz o texto dentro del sistema, "
+        "y respondo cualquier consulta técnica o general buscando información en internet."
     )
 
 
