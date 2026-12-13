@@ -55,20 +55,20 @@ final class JarvisController
                 'SELECT fecha, edad_lote_dias, mortalidad_dia, descarte_dia, alimento_servido_kg,
                         agua_consumida_lt, huevos_totales, estado_cama, manejo_cortinas, signos_observados
                  FROM registros_diarios
-                 WHERE finca_id = :finca_id AND lote_id = :lote_id
+                 WHERE finca_id = :finca_id AND lote_id = :lote_id AND anulado = FALSE
                  ORDER BY fecha DESC LIMIT 1',
                 ['finca_id' => $fincaId, 'lote_id' => $loteId],
             );
             $weight = $this->connection->fetchAssociative(
                 'SELECT fecha, edad_lote_dias, aves_muestreadas, peso_promedio_g, uniformidad_pct
                  FROM pesajes_semanales
-                 WHERE finca_id = :finca_id AND lote_id = :lote_id
+                 WHERE finca_id = :finca_id AND lote_id = :lote_id AND anulado = FALSE
                  ORDER BY fecha DESC LIMIT 1',
                 ['finca_id' => $fincaId, 'lote_id' => $loteId],
             );
             $totalMortality = (int) $this->connection->fetchOne(
                 'SELECT COALESCE(SUM(mortalidad_dia), 0)
-                 FROM registros_diarios WHERE finca_id = :finca_id AND lote_id = :lote_id',
+                 FROM registros_diarios WHERE finca_id = :finca_id AND lote_id = :lote_id AND anulado = FALSE',
                 ['finca_id' => $fincaId, 'lote_id' => $loteId],
             );
 
@@ -78,13 +78,13 @@ final class JarvisController
             $curve = $this->connection->fetchAssociative(
                 'SELECT peso_esperado_g, consumo_ave_esperado_g, mortalidad_acum_max_pct, postura_esperada_pct
                  FROM curvas_estandar WHERE linea_id = :linea_id AND edad_dias = :edad',
-                ['linea_id' => (int) $lot['linea_id'], 'edad' => $age],
+                ['linea_id' => (string) $lot['linea_id'], 'edad' => $age],
             );
 
             $lotSummaries[] = [
                 'lote_id' => $loteId,
                 'galpon_id' => (int) $lot['galpon_id'],
-                'linea_id' => (int) $lot['linea_id'],
+                'linea_id' => (string) $lot['linea_id'],
                 'linea_nombre' => $lot['linea_nombre'],
                 'tipo_produccion' => $lot['tipo_produccion'],
                 'estado' => $lot['estado'],
@@ -122,7 +122,7 @@ final class JarvisController
             $eventos = $this->connection->fetchAllAssociative(
                 'SELECT evento_id, lote_id, fecha, tipo_evento, descripcion, observacion
                  FROM eventos_sanitarios
-                 WHERE finca_id = :finca_id
+                 WHERE finca_id = :finca_id AND anulado = FALSE
                  ORDER BY fecha DESC, evento_id DESC LIMIT 15',
                 ['finca_id' => $fincaId],
             );
@@ -153,7 +153,7 @@ final class JarvisController
         JsonResponse::send([
             'data' => [
                 'usuario_actual' => [
-                    'usuario_id' => (int) $user['usuario_id'],
+                    'usuario_id' => (string) $user['usuario_id'],
                     'nombre' => $user['nombre'],
                     'rol' => $user['rol'],
                 ],

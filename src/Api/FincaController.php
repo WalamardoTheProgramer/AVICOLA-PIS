@@ -42,7 +42,7 @@ final class FincaController
                 'finca_id' => $lot->getFincaId(),
                 'lote_id' => $lot->getLoteId(),
                 'galpon_id' => $lot->getGalponId(),
-                'linea_id' => $lot->getLineaId(),
+                'linea_id' => (string) $lot->getLineaId(),
                 'fecha_ingreso' => $lot->getFechaIngreso()->format('Y-m-d'),
                 'edad_ingreso_dias' => $lot->getEdadIngresoDias(),
                 'poblacion_inicial' => $lot->getPoblacionInicial(),

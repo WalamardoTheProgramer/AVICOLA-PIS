@@ -23,7 +23,7 @@ CREATE TABLE usuarios (
 
 -- 3. Líneas genéticas
 CREATE TABLE lineas_geneticas (
-    linea_id        INT PRIMARY KEY,
+    linea_id        INT PRIMARY KEY DEFAULT unique_rowid(),
     nombre          VARCHAR(80) NOT NULL,
     tipo_produccion VARCHAR(20) NOT NULL CHECK (tipo_produccion IN ('ENGORDE', 'POSTURA'))
 );
@@ -57,7 +57,8 @@ CREATE TABLE galpones (
     area_m2        DECIMAL(8,2) NOT NULL,
     capacidad_aves INT NOT NULL,
     estado         VARCHAR(20) DEFAULT 'ACTIVO' CHECK (estado IN ('ACTIVO', 'DESINFECCION', 'INACTIVO')),
-    PRIMARY KEY (finca_id, galpon_id)
+    PRIMARY KEY (finca_id, galpon_id),
+    CONSTRAINT galpones_finca_codigo_unique UNIQUE (finca_id, codigo_galpon)
 );
 
 -- 7. Lotes de aves
@@ -95,9 +96,13 @@ CREATE TABLE registros_diarios (
     manejo_cortinas      VARCHAR(20) DEFAULT 'SEMIABIERTAS' CHECK (manejo_cortinas IN ('ABIERTAS', 'SEMIABIERTAS', 'CERRADAS')),
     signos_observados    VARCHAR(150),
     nota_galponero       TEXT,
-    UNIQUE (finca_id, lote_id, fecha),
+    anulado              BOOL NOT NULL DEFAULT FALSE,
     FOREIGN KEY (finca_id, lote_id) REFERENCES lotes_aves(finca_id, lote_id)
 );
+
+CREATE UNIQUE INDEX registros_diarios_fecha_activa_unique
+    ON registros_diarios (finca_id, lote_id, fecha)
+    WHERE anulado = FALSE;
 
 -- 9. Pesajes semanales
 CREATE TABLE pesajes_semanales (
@@ -109,6 +114,7 @@ CREATE TABLE pesajes_semanales (
     aves_muestreadas INT NOT NULL,
     peso_promedio_g  DECIMAL(8,2) NOT NULL,
     uniformidad_pct  DECIMAL(5,2),
+    anulado          BOOL NOT NULL DEFAULT FALSE,
     FOREIGN KEY (finca_id, lote_id) REFERENCES lotes_aves(finca_id, lote_id)
 );
 
@@ -121,6 +127,7 @@ CREATE TABLE eventos_sanitarios (
     tipo_evento  VARCHAR(20) NOT NULL CHECK (tipo_evento IN ('VACUNA', 'TRATAMIENTO', 'VITAMINAS', 'FALLA_OPERATIVA')),
     descripcion  VARCHAR(150) NOT NULL,
     observacion  TEXT,
+    anulado      BOOL NOT NULL DEFAULT FALSE,
     FOREIGN KEY (finca_id, lote_id) REFERENCES lotes_aves(finca_id, lote_id)
 );
 

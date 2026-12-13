@@ -63,6 +63,12 @@ export default function AppNavigation() {
                   ...allSections,
                   {
                       num: "10",
+                      to: "/administracion",
+                      label: "Administración",
+                      sub: "Galpones, líneas genéticas & alimento",
+                  },
+                  {
+                      num: "11",
                       to: "/usuarios",
                       label: "Usuarios",
                       sub: "Permisos & operadores de finca",

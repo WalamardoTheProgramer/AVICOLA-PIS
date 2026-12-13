@@ -23,9 +23,16 @@ final class OperationalController
             'SELECT pesaje_id, finca_id, lote_id, fecha, edad_lote_dias,
                     aves_muestreadas, peso_promedio_g, uniformidad_pct
              FROM pesajes_semanales
-             WHERE finca_id = :finca_id AND lote_id = :lote_id
+             WHERE finca_id = :finca_id AND lote_id = :lote_id AND anulado = FALSE
              ORDER BY fecha DESC',
             ['finca_id' => $fincaId, 'lote_id' => $loteId],
+        );
+        $data = array_map(
+            static fn (array $record): array => [
+                ...$record,
+                'pesaje_id' => (string) $record['pesaje_id'],
+            ],
+            $data,
         );
 
         JsonResponse::send(['data' => $data]);
@@ -45,7 +52,10 @@ final class OperationalController
             JsonResponse::send(['error' => $exception->getMessage()], 422);
         }
 
-        $this->requireLot($fincaId, $loteId);
+        $lot = $this->requireLot($fincaId, $loteId);
+        if ($record['aves_muestreadas'] > (int) $lot['poblacion_inicial']) {
+            JsonResponse::send(['error' => 'La muestra no puede superar la poblacion inicial del lote.'], 422);
+        }
         try {
             $id = $this->connection->fetchOne(
                 'INSERT INTO pesajes_semanales (
@@ -57,11 +67,73 @@ final class OperationalController
                  ) RETURNING pesaje_id',
                 ['finca_id' => $fincaId, 'lote_id' => $loteId, ...$record],
             );
-            JsonResponse::send(['data' => ['pesaje_id' => (int) $id, ...$record]], 201);
+            JsonResponse::send(['data' => ['pesaje_id' => (string) $id, ...$record]], 201);
         } catch (Throwable $exception) {
             error_log((string) $exception);
             JsonResponse::send(['error' => 'No fue posible guardar el pesaje.'], 500);
         }
+    }
+
+    public function updateWeighing(int $fincaId, int $loteId, string $weighingId, array $data): never
+    {
+        try {
+            $record = [
+                'fecha' => $this->date($data, 'fecha'),
+                'edad_lote_dias' => $this->integer($data, 'edad_lote_dias', 0),
+                'aves_muestreadas' => $this->integer($data, 'aves_muestreadas', 1),
+                'peso_promedio_g' => $this->number($data, 'peso_promedio_g', 0, true),
+                'uniformidad_pct' => $this->optionalPercentage($data, 'uniformidad_pct'),
+            ];
+        } catch (InvalidArgumentException $exception) {
+            JsonResponse::send(['error' => $exception->getMessage()], 422);
+        }
+
+        $lot = $this->requireLot($fincaId, $loteId);
+        if ($record['aves_muestreadas'] > (int) $lot['poblacion_inicial']) {
+            JsonResponse::send(['error' => 'La muestra no puede superar la poblacion inicial del lote.'], 422);
+        }
+        $exists = $this->connection->fetchOne(
+            'SELECT 1 FROM pesajes_semanales
+             WHERE finca_id = :finca_id AND lote_id = :lote_id
+               AND pesaje_id = :pesaje_id AND anulado = FALSE',
+            [
+                'finca_id' => $fincaId,
+                'lote_id' => $loteId,
+                'pesaje_id' => $weighingId,
+            ],
+        );
+        if ($exists === false) {
+            JsonResponse::send(['error' => 'No se encontro el pesaje.'], 404);
+        }
+
+        try {
+            $this->connection->update(
+                'pesajes_semanales',
+                $record,
+                [
+                    'finca_id' => $fincaId,
+                    'lote_id' => $loteId,
+                    'pesaje_id' => $weighingId,
+                ],
+            );
+            JsonResponse::send(['data' => ['pesaje_id' => $weighingId, ...$record]]);
+        } catch (Throwable $exception) {
+            error_log((string) $exception);
+            JsonResponse::send(['error' => 'No fue posible actualizar el pesaje.'], 500);
+        }
+    }
+
+    public function cancelWeighing(int $fincaId, int $loteId, string $weighingId): never
+    {
+        $this->cancelOperationalRecord(
+            'pesajes_semanales',
+            'pesaje_id',
+            $fincaId,
+            $loteId,
+            $weighingId,
+            'No se encontro el pesaje.',
+            'No fue posible anular el pesaje.',
+        );
     }
 
     public function events(int $fincaId, int $loteId): never
@@ -70,9 +142,16 @@ final class OperationalController
         $data = $this->connection->fetchAllAssociative(
             'SELECT evento_id, finca_id, lote_id, fecha, tipo_evento, descripcion, observacion
              FROM eventos_sanitarios
-             WHERE finca_id = :finca_id AND lote_id = :lote_id
+             WHERE finca_id = :finca_id AND lote_id = :lote_id AND anulado = FALSE
              ORDER BY fecha DESC',
             ['finca_id' => $fincaId, 'lote_id' => $loteId],
+        );
+        $data = array_map(
+            static fn (array $record): array => [
+                ...$record,
+                'evento_id' => (string) $record['evento_id'],
+            ],
+            $data,
         );
 
         JsonResponse::send(['data' => $data]);
@@ -105,22 +184,135 @@ final class OperationalController
                  ) RETURNING evento_id',
                 ['finca_id' => $fincaId, 'lote_id' => $loteId, ...$record],
             );
-            JsonResponse::send(['data' => ['evento_id' => (int) $id, ...$record]], 201);
+            JsonResponse::send(['data' => ['evento_id' => (string) $id, ...$record]], 201);
         } catch (Throwable $exception) {
             error_log((string) $exception);
             JsonResponse::send(['error' => 'No fue posible guardar el evento sanitario.'], 500);
         }
     }
 
-    private function requireLot(int $fincaId, int $loteId): void
+    public function updateEvent(int $fincaId, int $loteId, string $eventId, array $data): never
     {
+        try {
+            $eventType = $data['tipo_evento'] ?? null;
+            if (!is_string($eventType) || !in_array($eventType, self::EVENT_TYPES, true)) {
+                throw new InvalidArgumentException('tipo_evento no es valido.');
+            }
+            $record = [
+                'fecha' => $this->date($data, 'fecha'),
+                'tipo_evento' => $eventType,
+                'descripcion' => $this->requiredString($data, 'descripcion', 150),
+                'observacion' => $this->optionalString($data, 'observacion'),
+            ];
+        } catch (InvalidArgumentException $exception) {
+            JsonResponse::send(['error' => $exception->getMessage()], 422);
+        }
+
+        $this->requireLot($fincaId, $loteId);
         $exists = $this->connection->fetchOne(
-            'SELECT 1 FROM lotes_aves WHERE finca_id = :finca_id AND lote_id = :lote_id',
-            ['finca_id' => $fincaId, 'lote_id' => $loteId],
+            'SELECT 1 FROM eventos_sanitarios
+             WHERE finca_id = :finca_id AND lote_id = :lote_id
+               AND evento_id = :evento_id AND anulado = FALSE',
+            [
+                'finca_id' => $fincaId,
+                'lote_id' => $loteId,
+                'evento_id' => $eventId,
+            ],
         );
         if ($exists === false) {
+            JsonResponse::send(['error' => 'No se encontro el evento sanitario.'], 404);
+        }
+
+        try {
+            $this->connection->update(
+                'eventos_sanitarios',
+                $record,
+                [
+                    'finca_id' => $fincaId,
+                    'lote_id' => $loteId,
+                    'evento_id' => $eventId,
+                ],
+            );
+            JsonResponse::send(['data' => ['evento_id' => $eventId, ...$record]]);
+        } catch (Throwable $exception) {
+            error_log((string) $exception);
+            JsonResponse::send(['error' => 'No fue posible actualizar el evento sanitario.'], 500);
+        }
+    }
+
+    public function cancelEvent(int $fincaId, int $loteId, string $eventId): never
+    {
+        $this->cancelOperationalRecord(
+            'eventos_sanitarios',
+            'evento_id',
+            $fincaId,
+            $loteId,
+            $eventId,
+            'No se encontro el evento sanitario.',
+            'No fue posible anular el evento sanitario.',
+        );
+    }
+
+    private function cancelOperationalRecord(
+        string $table,
+        string $idColumn,
+        int $fincaId,
+        int $loteId,
+        string $recordId,
+        string $notFoundMessage,
+        string $errorMessage,
+    ): never {
+        try {
+            $exists = $this->connection->fetchOne(
+                sprintf(
+                    'SELECT 1 FROM %s
+                     WHERE finca_id = :finca_id AND lote_id = :lote_id
+                       AND %s = :record_id AND anulado = FALSE',
+                    $table,
+                    $idColumn,
+                ),
+                [
+                    'finca_id' => $fincaId,
+                    'lote_id' => $loteId,
+                    'record_id' => $recordId,
+                ],
+            );
+            if ($exists === false) {
+                JsonResponse::send(['error' => $notFoundMessage], 404);
+            }
+            $this->connection->executeStatement(
+                sprintf(
+                    'UPDATE %s SET anulado = TRUE
+                     WHERE finca_id = :finca_id AND lote_id = :lote_id
+                       AND %s = :record_id',
+                    $table,
+                    $idColumn,
+                ),
+                [
+                    'finca_id' => $fincaId,
+                    'lote_id' => $loteId,
+                    'record_id' => $recordId,
+                ],
+            );
+            JsonResponse::send(['message' => 'Registro anulado correctamente.']);
+        } catch (Throwable $exception) {
+            error_log((string) $exception);
+            JsonResponse::send(['error' => $errorMessage], 500);
+        }
+    }
+
+    private function requireLot(int $fincaId, int $loteId): array
+    {
+        $lot = $this->connection->fetchAssociative(
+            'SELECT poblacion_inicial FROM lotes_aves
+             WHERE finca_id = :finca_id AND lote_id = :lote_id',
+            ['finca_id' => $fincaId, 'lote_id' => $loteId],
+        );
+        if ($lot === false) {
             JsonResponse::send(['error' => 'No se encontro el lote de esta finca.'], 404);
         }
+
+        return $lot;
     }
 
     private function date(array $data, string $field): string

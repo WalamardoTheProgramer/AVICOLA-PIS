@@ -26,6 +26,7 @@ export default function PageLayout({
     title,
     description,
     aside,
+    compactTop = false,
     children,
 }) {
     const words = typeof title === "string" ? title.trim().split(/\s+/) : [];
@@ -33,9 +34,17 @@ export default function PageLayout({
     const accentWord = words.length > 1 ? words[words.length - 1] : null;
 
     return (
-        <main className="px-4 py-8 sm:px-6 sm:py-11 lg:px-8">
+        <main
+            className={`px-4 sm:px-6 lg:px-8 ${
+                compactTop ? "pt-4 pb-8 sm:pt-6 sm:pb-11" : "py-8 sm:py-11"
+            }`}
+        >
             <div className="mx-auto max-w-7xl">
-                <header className="mb-8 flex flex-col gap-5 border-b border-ink/12 pb-7 sm:flex-row sm:items-end sm:justify-between">
+                <header
+                    className={`flex flex-col gap-5 border-b border-ink/12 sm:flex-row sm:items-end sm:justify-between ${
+                        compactTop ? "mb-5 pb-5" : "mb-8 pb-7"
+                    }`}
+                >
                     <div className="min-w-0 max-w-3xl">
                         <p className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.22em] text-ink/60">
                             <span className="size-1.5 rounded-full bg-olive" />

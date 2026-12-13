@@ -45,7 +45,7 @@ final class AuthController
 
         session_regenerate_id(true);
         $_SESSION['user'] = [
-            'usuario_id' => (int) $user['usuario_id'],
+            'usuario_id' => (string) $user['usuario_id'],
             'finca_id' => (int) $user['finca_id'],
             'nombre' => $user['nombre'],
             'email' => $user['email'],

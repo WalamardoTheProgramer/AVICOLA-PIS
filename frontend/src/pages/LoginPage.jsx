@@ -38,6 +38,7 @@ export default function LoginPage() {
     const shouldReduceMotion = useReducedMotion();
     const [error, setError] = useState("");
     const [submitting, setSubmitting] = useState(false);
+    const [passwordVisible, setPasswordVisible] = useState(false);
     const [sceneIdx, setSceneIdx] = useState(0);
 
     useEffect(() => {
@@ -137,14 +138,31 @@ export default function LoginPage() {
                             </label>
                             <label className="grid gap-1.5 text-xs font-bold uppercase tracking-[0.12em] text-ink/70">
                                 Contraseña
-                                <input
-                                    className="min-h-12 w-full rounded-xl border border-ink/15 bg-white/90 px-4 py-3 text-sm font-normal normal-case tracking-normal text-ink outline-none transition placeholder:text-ink/40 focus:border-ink focus-visible:ring-2 focus-visible:ring-ink/15"
-                                    name="password"
-                                    type="password"
-                                    autoComplete="current-password"
-                                    placeholder="Ingresa tu contraseña"
-                                    required
-                                />
+                                <span className="relative block">
+                                    <input
+                                        className="min-h-12 w-full rounded-xl border border-ink/15 bg-white/90 px-4 py-3 pr-22 text-sm font-normal normal-case tracking-normal text-ink outline-none transition placeholder:text-ink/40 focus:border-ink focus-visible:ring-2 focus-visible:ring-ink/15"
+                                        name="password"
+                                        type={passwordVisible ? "text" : "password"}
+                                        autoComplete="current-password"
+                                        placeholder="Ingresa tu contraseña"
+                                        required
+                                    />
+                                    <button
+                                        type="button"
+                                        className="absolute inset-y-0 right-3 my-auto min-h-9 rounded-md px-2 text-[11px] font-bold uppercase tracking-wider text-ink/70 underline underline-offset-4 transition hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/30"
+                                        aria-label={
+                                            passwordVisible
+                                                ? "Ocultar contraseña"
+                                                : "Mostrar contraseña"
+                                        }
+                                        aria-pressed={passwordVisible}
+                                        onClick={() =>
+                                            setPasswordVisible((visible) => !visible)
+                                        }
+                                    >
+                                        {passwordVisible ? "Ocultar" : "Mostrar"}
+                                    </button>
+                                </span>
                             </label>
                             <motion.button
                                 className="group mt-2 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-ink px-6 py-3.5 text-sm font-semibold text-plaster transition-all duration-300 hover:bg-olive hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-60"

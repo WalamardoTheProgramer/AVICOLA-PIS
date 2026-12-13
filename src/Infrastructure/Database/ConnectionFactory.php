@@ -29,6 +29,7 @@ final class ConnectionFactory
                     'sslmode' => $databaseConfig['sslmode'],
                 ]);
                 $connection->executeQuery('SELECT 1')->fetchOne();
+                $connection->executeStatement("SET TIME ZONE 'UTC'");
 
                 return $connection;
             } catch (Throwable $exception) {

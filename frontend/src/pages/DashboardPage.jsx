@@ -15,11 +15,16 @@ import { motion } from "motion/react";
 import { Link, useNavigate } from "react-router-dom";
 import AppNavigation from "../components/AppNavigation.jsx";
 import AvicolaWorldExplorer from "../components/AvicolaWorldExplorer.jsx";
+import {
+    AdminAlertsPanel,
+    WorkerHomePanel,
+} from "../components/DashboardRolePanels.jsx";
 import MascotGreeting from "../components/MascotGreeting.jsx";
 import UnseenShowcaseGallery from "../components/UnseenShowcaseGallery.jsx";
 import { cardClassName } from "../components/PageLayout.jsx";
 import { useSession } from "../context/SessionContext.jsx";
 import { api } from "../api.js";
+import { localDateValue } from "../utils/localDateValue.js";
 
 const numberFormatter = new Intl.NumberFormat("es-CO");
 const compactNumberFormatter = new Intl.NumberFormat("es-CO", {
@@ -117,6 +122,11 @@ export default function DashboardPage() {
     const [indicatorError, setIndicatorError] = useState("");
     const [loading, setLoading] = useState(true);
     const [indicatorLoading, setIndicatorLoading] = useState(false);
+    const [rolePanelLoading, setRolePanelLoading] = useState(true);
+    const [rolePanelError, setRolePanelError] = useState("");
+    const [pendingDailyLots, setPendingDailyLots] = useState([]);
+    const [assignedPlans, setAssignedPlans] = useState([]);
+    const [productionAlerts, setProductionAlerts] = useState([]);
 
     useEffect(() => {
         let active = true;
@@ -179,6 +189,88 @@ export default function DashboardPage() {
     }, [finca, selectedLotId]);
 
     const activeLots = lots.filter((lot) => lot.estado === "ACTIVO");
+
+    useEffect(() => {
+        if (loading || error || !finca) return undefined;
+
+        const controller = new AbortController();
+        let active = true;
+        const activeLotList = lots.filter((lot) => lot.estado === "ACTIVO");
+        const todayValue = localDateValue();
+        setRolePanelLoading(true);
+        setRolePanelError("");
+
+        async function loadRolePanels() {
+            try {
+                if (user?.rol === "TRABAJADOR") {
+                    const [planResult, ...recordResults] = await Promise.all([
+                        api.actionPlans(finca.finca_id, {
+                            signal: controller.signal,
+                        }),
+                        ...activeLotList.map((lot) =>
+                            api.dailyRecords(
+                                finca.finca_id,
+                                Number(lot.lote_id),
+                                { signal: controller.signal },
+                            ),
+                        ),
+                    ]);
+                    if (!active) return;
+                    setAssignedPlans(
+                        planResult.data.filter(
+                            (plan) =>
+                                String(plan.responsable_usuario_id) ===
+                                    String(user.usuario_id) &&
+                                !["COMPLETADO", "CANCELADO"].includes(
+                                    plan.estado,
+                                ),
+                        ),
+                    );
+                    setPendingDailyLots(
+                        activeLotList.filter(
+                            (_lot, index) =>
+                                !recordResults[index].data.some(
+                                    (record) => record.fecha === todayValue,
+                                ),
+                        ),
+                    );
+                } else {
+                    const results = await Promise.all(
+                        activeLotList.map((lot) =>
+                            api.deviations(
+                                finca.finca_id,
+                                Number(lot.lote_id),
+                                { signal: controller.signal },
+                            ),
+                        ),
+                    );
+                    if (!active) return;
+                    setProductionAlerts(
+                        results.flatMap((result, index) =>
+                            result.data.desviaciones.map((alert) => ({
+                                ...alert,
+                                lote_id: activeLotList[index].lote_id,
+                            })),
+                        ),
+                    );
+                }
+            } catch (requestError) {
+                if (active && requestError.name !== "AbortError") {
+                    setRolePanelError(requestError.message);
+                }
+            } finally {
+                if (active && !controller.signal.aborted) {
+                    setRolePanelLoading(false);
+                }
+            }
+        }
+
+        loadRolePanels();
+        return () => {
+            active = false;
+            controller.abort();
+        };
+    }, [error, finca, loading, lots, user?.rol, user?.usuario_id]);
     const closedLots = lots.filter((lot) => lot.estado === "CERRADO");
     const currentPopulation = activeLots.reduce(
         (total, lot) => total + Number(lot.poblacion_actual ?? 0),
@@ -819,6 +911,49 @@ export default function DashboardPage() {
                                 activeLots={activeLots}
                                 onNavigateRoute={(path) => navigate(path)}
                             />
+
+                            <motion.section
+                                variants={revealItem}
+                                initial="hidden"
+                                whileInView="visible"
+                                viewport={{ once: true, amount: 0.1 }}
+                                className="space-y-4 pt-2"
+                            >
+                                <div className="flex flex-wrap items-end justify-between gap-2">
+                                    <div>
+                                        <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-ink/55">
+                                            Seguimiento operativo según rol
+                                        </p>
+                                        <h2 className="mt-1 text-2xl font-bold tracking-tight text-ink">
+                                            {user?.rol === "TRABAJADOR"
+                                                ? "Pendientes y tareas del día"
+                                                : "Alertas activas de producción"}
+                                        </h2>
+                                    </div>
+                                    {user?.rol === "ADMINISTRADOR" && (
+                                        <Link
+                                            to="/administracion"
+                                            className="rounded-full border border-ink/15 bg-white/75 px-4 py-1.5 text-xs font-bold text-ink transition hover:bg-ink hover:text-plaster"
+                                        >
+                                            Catálogos y galpones ↘
+                                        </Link>
+                                    )}
+                                </div>
+                                {user?.rol === "TRABAJADOR" ? (
+                                    <WorkerHomePanel
+                                        pendingLots={pendingDailyLots}
+                                        assignedPlans={assignedPlans}
+                                        loading={rolePanelLoading}
+                                        error={rolePanelError}
+                                    />
+                                ) : (
+                                    <AdminAlertsPanel
+                                        alerts={productionAlerts}
+                                        loading={rolePanelLoading}
+                                        error={rolePanelError}
+                                    />
+                                )}
+                            </motion.section>
                         </>
                     )}
                 </div>

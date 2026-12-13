@@ -67,6 +67,15 @@ docker compose up -d
 
 Para ver los registros: `docker compose logs -f api frontend jarvis roach1`. Para detener los servicios sin borrar datos: `docker compose down`. **No uses `docker compose down -v`** si quieres conservar la base de datos.
 
+Si el cluster ya estaba creado antes de integrar `test02`, aplica las migraciones `003` y `004`:
+
+```powershell
+Get-Content database/migrations/003_admin_catalog_management.sql | docker compose exec -T roach1 cockroach sql --insecure --host=roach1:26257 --database=avicola_db
+Get-Content database/migrations/004_operational_record_cancellations.sql | docker compose exec -T roach1 cockroach sql --insecure --host=roach1:26257 --database=avicola_db
+```
+
+Para ejecutar las pruebas de integración de la API: `docker compose exec api composer test`.
+
 La otra persona puede trabajar el diseño en `frontend/src/`; Vite recarga sus cambios automáticamente. Debe conservar `frontend/package-lock.json` actualizado cuando cambie dependencias. Para pasar los cambios, puede crear una rama o un Pull Request en GitHub. Las credenciales, claves API (`.env`, `jarvis-bridge/config/api_keys.json`) y secretos locales no se suben al repositorio: cada persona configura los suyos.
 
 Este Compose levanta CockroachDB, la API PHP, el frontend React y el servicio Python de JARVIS (`jarvis-bridge`).
@@ -149,18 +158,22 @@ await fetch('/api/auth/login', {
 - `GET /api/fincas`: devuelve unicamente la finca de la sesion.
 - `GET /api/fincas/{finca_id}/lotes`: lista los lotes de la finca propia.
 - `GET /api/fincas/{finca_id}/galpones` y `/lineas-geneticas`: catalogos para crear lotes.
+- `GET /api/fincas/{finca_id}/galpones/gestion`, `POST /api/fincas/{finca_id}/galpones`, `PATCH /api/fincas/{finca_id}/galpones/{galpon_id}`: administrador; gestiona galpones locales.
+- `POST`, `PATCH` y `DELETE /api/fincas/{finca_id}/lineas-geneticas[/{linea_id}]`: administrador; administra lineas geneticas.
+- `GET`, `POST`, `PATCH` y `DELETE /api/fincas/{finca_id}/lotes-alimento[/{lote_alimento_id}]`: administra catalogo de alimento.
 - `POST /api/fincas/{finca_id}/lotes`: administrador; crea un lote en un galpon activo.
 - `PATCH /api/fincas/{finca_id}/lotes/{lote_id}`: administrador; cierra el lote con `{"estado":"CERRADO"}`.
 - `GET /api/fincas/{finca_id}/lotes/{lote_id}/indicadores` y `/desviaciones`: consulta de indicadores y comparacion con curvas estandar.
-- `GET` y `POST /api/fincas/{finca_id}/lotes/{lote_id}/pesajes`: consulta y registro de pesajes semanales.
-- `GET` y `POST /api/fincas/{finca_id}/lotes/{lote_id}/eventos-sanitarios`: consulta y registro de eventos operativos/sanitarios.
+- `GET`, `POST`, `PATCH` y `DELETE /api/fincas/{finca_id}/lotes/{lote_id}/pesajes`: consulta, registro, correccion y anulacion logica de pesajes semanales.
+- `GET`, `POST`, `PATCH` y `DELETE /api/fincas/{finca_id}/lotes/{lote_id}/eventos-sanitarios`: consulta, registro, correccion y anulacion de eventos operativos/sanitarios.
 - `GET /api/fincas/{finca_id}/planes-accion`: lista los planes de la finca y los usuarios activos que pueden ser responsables.
 - `POST /api/fincas/{finca_id}/planes-accion`: administrador; crea un plan con lote, titulo, descripcion, responsable, prioridad y fecha limite.
 - `PATCH /api/fincas/{finca_id}/planes-accion/{plan_id}`: el administrador o responsable actualiza el estado.
 - `GET /api/fincas/{finca_id}/usuarios`: administrador; lista cuentas de la finca.
 - `POST /api/fincas/{finca_id}/usuarios`: administrador; crea un trabajador. Requiere `nombre`, `email` y `password` de al menos 12 caracteres y no mas de 72 bytes.
 - `PATCH /api/fincas/{finca_id}/usuarios/{usuario_id}`: administrador; activa/desactiva un trabajador con `{"activo": false}`.
-- `POST /api/fincas/{finca_id}/lotes/{lote_id}/registros-diarios`: administrador o trabajador; crea el registro y actualiza la poblacion en una transaccion.
+- `GET`, `POST`, `PATCH` y `DELETE /api/fincas/{finca_id}/lotes/{lote_id}/registros-diarios`: consulta, registra, corrige o anula registros diarios y recalcula la poblacion actual en una transaccion.
+- `GET /api/fincas/{finca_id}/jarvis-context` y `/recomendaciones-ia`: contexto de finca y recomendaciones persistidas de JARVIS.
 
 La pantalla React "Ingresar datos" usa este endpoint para capturar mortalidad, descartes, alimento, agua, huevos, estado de cama, manejo de cortinas y notas del galponero.
 

@@ -94,14 +94,14 @@ final class IndicatorController
         $daily = $this->connection->fetchAssociative(
             'SELECT fecha, edad_lote_dias, mortalidad_dia, alimento_servido_kg, huevos_totales
              FROM registros_diarios
-             WHERE finca_id = :finca_id AND lote_id = :lote_id
+             WHERE finca_id = :finca_id AND lote_id = :lote_id AND anulado = FALSE
              ORDER BY fecha DESC LIMIT 1',
             ['finca_id' => $fincaId, 'lote_id' => $loteId],
         );
         $weight = $this->connection->fetchAssociative(
             'SELECT fecha, edad_lote_dias, peso_promedio_g, uniformidad_pct
              FROM pesajes_semanales
-             WHERE finca_id = :finca_id AND lote_id = :lote_id
+             WHERE finca_id = :finca_id AND lote_id = :lote_id AND anulado = FALSE
              ORDER BY fecha DESC LIMIT 1',
             ['finca_id' => $fincaId, 'lote_id' => $loteId],
         );
@@ -114,7 +114,7 @@ final class IndicatorController
         $mortality = (int) $this->connection->fetchOne(
             'SELECT COALESCE(SUM(mortalidad_dia), 0)
              FROM registros_diarios
-             WHERE finca_id = :finca_id AND lote_id = :lote_id',
+             WHERE finca_id = :finca_id AND lote_id = :lote_id AND anulado = FALSE',
             ['finca_id' => $fincaId, 'lote_id' => $loteId],
         );
 
@@ -166,6 +166,7 @@ final class IndicatorController
                ON cs.linea_id = :linea_id
               AND cs.edad_dias = ps.edad_lote_dias
              WHERE ps.finca_id = :finca_id AND ps.lote_id = :lote_id
+               AND ps.anulado = FALSE
              ORDER BY ps.fecha DESC, ps.pesaje_id DESC
              LIMIT 12',
             [

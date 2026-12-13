@@ -22,6 +22,13 @@ final class UsuarioController
              FROM usuarios WHERE finca_id = :finca_id ORDER BY usuario_id',
             ['finca_id' => $fincaId],
         );
+        $users = array_map(
+            static fn (array $user): array => [
+                ...$user,
+                'usuario_id' => (string) $user['usuario_id'],
+            ],
+            $users,
+        );
 
         JsonResponse::send(['data' => $users]);
     }
@@ -68,7 +75,7 @@ final class UsuarioController
             );
             JsonResponse::send([
                 'data' => [
-                    'usuario_id' => (int) $userId,
+                    'usuario_id' => (string) $userId,
                     'finca_id' => $fincaId,
                     'nombre' => trim($name),
                     'email' => $email,
@@ -84,13 +91,13 @@ final class UsuarioController
         }
     }
 
-    public function setActive(int $fincaId, int $usuarioId, array $data, int $currentUserId): never
+    public function setActive(int $fincaId, string $usuarioId, array $data, string $currentUserId): never
     {
         $active = $data['activo'] ?? null;
         if (!is_bool($active)) {
             JsonResponse::send(['error' => 'activo debe ser un valor booleano.'], 422);
         }
-        if ($usuarioId === $currentUserId) {
+        if (ltrim($usuarioId, '0') === ltrim($currentUserId, '0')) {
             JsonResponse::send(['error' => 'No puedes desactivar tu propia cuenta.'], 422);
         }
 

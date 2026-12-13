@@ -17,7 +17,7 @@ final class ActionPlanController
     {
     }
 
-    public function index(int $fincaId, int $userId): never
+    public function index(int $fincaId, string $userId): never
     {
         $plans = $this->connection->fetchAllAssociative(
             'SELECT p.plan_id, p.finca_id, p.lote_id, p.titulo, p.descripcion,
@@ -37,11 +37,25 @@ final class ActionPlanController
              ORDER BY nombre',
             ['finca_id' => $fincaId],
         );
+        $plans = array_map(
+            static fn (array $plan): array => [
+                ...$plan,
+                'responsable_usuario_id' => (string) $plan['responsable_usuario_id'],
+            ],
+            $plans,
+        );
+        $responsibles = array_map(
+            static fn (array $responsible): array => [
+                ...$responsible,
+                'usuario_id' => (string) $responsible['usuario_id'],
+            ],
+            $responsibles,
+        );
 
         JsonResponse::send(['data' => $plans, 'responsables' => $responsibles]);
     }
 
-    public function create(int $fincaId, int $creatorId, array $data): never
+    public function create(int $fincaId, string $creatorId, array $data): never
     {
         try {
             $lotId = $this->integer($data, 'lote_id', 1);
@@ -99,7 +113,7 @@ final class ActionPlanController
                     'lote_id' => $lotId,
                     'titulo' => $title,
                     'descripcion' => $description,
-                    'responsable_usuario_id' => $responsibleId,
+                    'responsable_usuario_id' => (string) $responsibleId,
                     'prioridad' => $priority,
                     'fecha_limite' => $dueDate,
                     'estado' => 'PENDIENTE',
@@ -114,7 +128,7 @@ final class ActionPlanController
                     'lote_id' => $lotId,
                     'titulo' => $title,
                     'descripcion' => $description,
-                    'responsable_usuario_id' => $responsibleId,
+                    'responsable_usuario_id' => (string) $responsibleId,
                     'responsable_nombre' => $responsible['nombre'],
                     'prioridad' => $priority,
                     'fecha_limite' => $dueDate,

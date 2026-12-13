@@ -28,7 +28,7 @@ final class AuthContext
             }
 
             $user = [
-                'usuario_id' => (int) $activeUser['usuario_id'],
+                'usuario_id' => (string) $activeUser['usuario_id'],
                 'finca_id' => (int) $activeUser['finca_id'],
                 'nombre' => $activeUser['nombre'],
                 'email' => $activeUser['email'],

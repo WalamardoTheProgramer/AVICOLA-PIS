@@ -29,10 +29,37 @@ final class LoteController
 
     public function geneticLines(): never
     {
+        $lines = $this->connection->fetchAllAssociative(
+            'SELECT linea_id, nombre, tipo_produccion
+             FROM lineas_geneticas ORDER BY nombre',
+        );
+
         JsonResponse::send([
-            'data' => $this->connection->fetchAllAssociative(
-                'SELECT linea_id, nombre, tipo_produccion
-                 FROM lineas_geneticas ORDER BY nombre',
+            'data' => array_map(
+                static fn (array $line): array => [
+                    ...$line,
+                    'linea_id' => (string) $line['linea_id'],
+                ],
+                $lines,
+            ),
+        ]);
+    }
+
+    public function foodLots(): never
+    {
+        $foodLots = $this->connection->fetchAllAssociative(
+            'SELECT lote_alimento_id, fase_nutricional, proveedor, fecha_fabricacion
+             FROM lotes_alimento
+             ORDER BY fecha_fabricacion DESC NULLS LAST, lote_alimento_id',
+        );
+
+        JsonResponse::send([
+            'data' => array_map(
+                static fn (array $foodLot): array => [
+                    ...$foodLot,
+                    'lote_alimento_id' => (string) $foodLot['lote_alimento_id'],
+                ],
+                $foodLots,
             ),
         ]);
     }
@@ -41,7 +68,7 @@ final class LoteController
     {
         try {
             $galponId = $this->integer($data, 'galpon_id', 1);
-            $lineaId = $this->integer($data, 'linea_id', 1);
+            $lineaId = $this->identifier($data, 'linea_id');
             $fechaIngreso = $this->date($data, 'fecha_ingreso');
             $edadIngreso = $this->integer($data, 'edad_ingreso_dias', 0);
             $population = $this->integer($data, 'poblacion_inicial', 1);
@@ -163,6 +190,23 @@ final class LoteController
         $value = $data[$field] ?? null;
         if (!is_int($value) || $value < $minimum) {
             throw new InvalidArgumentException(sprintf('%s debe ser un entero mayor o igual a %d.', $field, $minimum));
+        }
+
+        return $value;
+    }
+
+    private function identifier(array $data, string $field): string
+    {
+        $value = $data[$field] ?? null;
+        if (is_int($value)) {
+            $value = (string) $value;
+        }
+        if (
+            !is_string($value)
+            || !preg_match('/^[1-9]\d{0,18}$/', $value)
+            || (strlen($value) === 19 && strcmp($value, '9223372036854775807') > 0)
+        ) {
+            throw new InvalidArgumentException(sprintf('%s debe ser un identificador entero positivo.', $field));
         }
 
         return $value;
